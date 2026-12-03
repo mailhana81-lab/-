@@ -1,0 +1,95 @@
+[
+  {
+    "id": "archive-anon-01",
+    "specimenCode": "EXT-01",
+    "layoutSeed": 11,
+    "source": "peer",
+    "createdAt": "2026.11.18",
+    "author": "ANON-07",
+    "items": [
+      { "imageId": "desert", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" },
+      { "imageId": "picnic", "keywordId": "nostalgic", "keyword": "그립다", "brainCode": "HIP", "accentColor": "#2563EB" },
+      { "imageId": "three-little-pigs", "keywordId": "irritated", "keyword": "거슬린다", "brainCode": "SN", "accentColor": "#FF7A00" },
+      { "imageId": "specimen-1006074", "keywordId": "structured", "keyword": "질서 있다", "brainCode": "PFC", "accentColor": "#111111" },
+      { "imageId": "specimen-100826", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" }
+    ]
+  },
+  {
+    "id": "archive-anon-02",
+    "specimenCode": "EXT-02",
+    "layoutSeed": 23,
+    "source": "peer",
+    "createdAt": "2026.11.22",
+    "author": "ANON-12",
+    "items": [
+      { "imageId": "desert", "keywordId": "structured", "keyword": "질서 있다", "brainCode": "PFC", "accentColor": "#111111" },
+      { "imageId": "picnic", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" },
+      { "imageId": "specimen-1010051", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" },
+      { "imageId": "specimen-105355", "keywordId": "nostalgic", "keyword": "그립다", "brainCode": "HIP", "accentColor": "#2563EB" },
+      { "imageId": "specimen-24029", "keywordId": "irritated", "keyword": "거슬린다", "brainCode": "SN", "accentColor": "#FF7A00" },
+      { "imageId": "three-little-pigs", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" }
+    ]
+  },
+  {
+    "id": "archive-anon-03",
+    "specimenCode": "EXT-03",
+    "layoutSeed": 37,
+    "source": "peer",
+    "createdAt": "2026.11.29",
+    "author": "ANON-03",
+    "items": [
+      { "imageId": "picnic", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" },
+      { "imageId": "specimen-307400", "keywordId": "structured", "keyword": "질서 있다", "brainCode": "PFC", "accentColor": "#111111" },
+      { "imageId": "specimen-400931", "keywordId": "irritated", "keyword": "거슬린다", "brainCode": "SN", "accentColor": "#FF7A00" },
+      { "imageId": "desert", "keywordId": "nostalgic", "keyword": "그립다", "brainCode": "HIP", "accentColor": "#2563EB" },
+      { "imageId": "specimen-909246", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" }
+    ]
+  },
+  {
+    "id": "archive-anon-04",
+    "specimenCode": "EXT-04",
+    "layoutSeed": 41,
+    "source": "peer",
+    "createdAt": "2026.12.01",
+    "author": "ANON-19",
+    "items": [
+      { "imageId": "three-little-pigs", "keywordId": "structured", "keyword": "질서 있다", "brainCode": "PFC", "accentColor": "#111111" },
+      { "imageId": "specimen-911923", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" },
+      { "imageId": "specimen-917831", "keywordId": "nostalgic", "keyword": "그립다", "brainCode": "HIP", "accentColor": "#2563EB" },
+      { "imageId": "picnic", "keywordId": "irritated", "keyword": "거슬린다", "brainCode": "SN", "accentColor": "#FF7A00" },
+      { "imageId": "specimen-998418", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" },
+      { "imageId": "desert", "keywordId": "irritated", "keyword": "거슬린다", "brainCode": "SN", "accentColor": "#FF7A00" }
+    ]
+  },
+  {
+    "id": "archive-anon-05",
+    "specimenCode": "EXT-05",
+    "layoutSeed": 53,
+    "source": "peer",
+    "createdAt": "2026.12.02",
+    "author": "ANON-05",
+    "items": [
+      { "imageId": "specimen-1006074", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" },
+      { "imageId": "specimen-100826", "keywordId": "structured", "keyword": "질서 있다", "brainCode": "PFC", "accentColor": "#111111" },
+      { "imageId": "desert", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" },
+      { "imageId": "picnic", "keywordId": "structured", "keyword": "질서 있다", "brainCode": "PFC", "accentColor": "#111111" },
+      { "imageId": "three-little-pigs", "keywordId": "nostalgic", "keyword": "그립다", "brainCode": "HIP", "accentColor": "#2563EB" }
+    ]
+  },
+  {
+    "id": "archive-anon-06",
+    "specimenCode": "EXT-06",
+    "layoutSeed": 67,
+    "source": "peer",
+    "createdAt": "2026.12.03",
+    "author": "ANON-21",
+    "items": [
+      { "imageId": "specimen-105355", "keywordId": "irritated", "keyword": "거슬린다", "brainCode": "SN", "accentColor": "#FF7A00" },
+      { "imageId": "specimen-24029", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" },
+      { "imageId": "desert", "keywordId": "dreamy", "keyword": "몽환적이다", "brainCode": "DMN", "accentColor": "#7C3AED" },
+      { "imageId": "picnic", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" },
+      { "imageId": "specimen-307400", "keywordId": "nostalgic", "keyword": "그립다", "brainCode": "HIP", "accentColor": "#2563EB" },
+      { "imageId": "three-little-pigs", "keywordId": "fearful", "keyword": "무섭다", "brainCode": "AMY", "accentColor": "#FF2E2E" }
+    ]
+  }
+]

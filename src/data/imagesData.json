@@ -1,0 +1,303 @@
+[
+  {
+    "id": "desert",
+    "title": "Desert Crossing",
+    "catalogNo": "01",
+    "sourceFile": "226650fgsdl.jpg",
+    "hasCutouts": true,
+    "originalUrl": "/assets/collage/01_Desert/226650fgsdl.jpg",
+    "layers": [
+      {
+        "id": "desert-camel-rider",
+        "part": "Camel_Rider",
+        "url": "/assets/collage/01_Desert/Camel_Rider.png",
+        "offset": [-0.18, 0.08],
+        "scale": 0.55
+      },
+      {
+        "id": "desert-bridge",
+        "part": "Bridge",
+        "url": "/assets/collage/01_Desert/Bridge.png",
+        "offset": [0.05, -0.12],
+        "scale": 0.72
+      },
+      {
+        "id": "desert-buildings",
+        "part": "Buildings",
+        "url": "/assets/collage/01_Desert/Buildings.png",
+        "offset": [0.22, 0.02],
+        "scale": 0.7
+      },
+      {
+        "id": "desert-palm-trees",
+        "part": "Palm_Trees",
+        "url": "/assets/collage/01_Desert/Palm_Trees.png",
+        "offset": [0.28, 0.18],
+        "scale": 0.68
+      }
+    ]
+  },
+  {
+    "id": "picnic",
+    "title": "Picnic Ground",
+    "catalogNo": "02",
+    "sourceFile": "541720ldsdl.jpg",
+    "hasCutouts": true,
+    "originalUrl": "/assets/collage/02_Picnic/541720ldsdl.jpg",
+    "layers": [
+      {
+        "id": "picnic-grandstand",
+        "part": "Grandstand",
+        "url": "/assets/collage/02_Picnic/Grandstand.png",
+        "offset": [-0.22, 0.12],
+        "scale": 0.75
+      },
+      {
+        "id": "picnic-people",
+        "part": "People",
+        "url": "/assets/collage/02_Picnic/People.png",
+        "offset": [0.04, -0.18],
+        "scale": 0.78
+      },
+      {
+        "id": "picnic-flag",
+        "part": "Flag",
+        "url": "/assets/collage/02_Picnic/Flag.png",
+        "offset": [-0.05, 0.22],
+        "scale": 0.42
+      },
+      {
+        "id": "picnic-tree",
+        "part": "Tree",
+        "url": "/assets/collage/02_Picnic/Tree.png",
+        "offset": [0.3, 0.08],
+        "scale": 0.58
+      }
+    ]
+  },
+  {
+    "id": "three-little-pigs",
+    "title": "Three Little Pigs",
+    "catalogNo": "03",
+    "sourceFile": "901340ilsdl.jpg",
+    "hasCutouts": true,
+    "originalUrl": "/assets/collage/03_Three_Little_Pigs/901340ilsdl.jpg",
+    "layers": [
+      {
+        "id": "pigs-wolf",
+        "part": "Wolf",
+        "url": "/assets/collage/03_Three_Little_Pigs/Wolf.png",
+        "offset": [-0.2, 0.1],
+        "scale": 0.62
+      },
+      {
+        "id": "pigs-pig-in-barrel",
+        "part": "Pig_in_Barrel",
+        "url": "/assets/collage/03_Three_Little_Pigs/Pig_in_Barrel.png",
+        "offset": [0.18, -0.08],
+        "scale": 0.6
+      },
+      {
+        "id": "pigs-wildflowers",
+        "part": "Wildflowers",
+        "url": "/assets/collage/03_Three_Little_Pigs/Wildflowers.png",
+        "offset": [0.08, -0.28],
+        "scale": 0.5
+      },
+      {
+        "id": "pigs-dust",
+        "part": "Dust",
+        "url": "/assets/collage/03_Three_Little_Pigs/Dust.png",
+        "offset": [0.0, 0.05],
+        "scale": 0.7
+      }
+    ]
+  },
+  {
+    "id": "specimen-1006074",
+    "title": "Plate XX / Specimen Grid",
+    "catalogNo": "04",
+    "sourceFile": "1006074ilsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/1006074ilsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-1006074-full",
+        "part": "full",
+        "url": "/assets/originals/1006074ilsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-100826",
+    "title": "Abstract Architectonics",
+    "catalogNo": "05",
+    "sourceFile": "100826absdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/100826absdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-100826-full",
+        "part": "full",
+        "url": "/assets/originals/100826absdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-1010051",
+    "title": "Archive Field Study",
+    "catalogNo": "06",
+    "sourceFile": "1010051ilsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/1010051ilsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-1010051-full",
+        "part": "full",
+        "url": "/assets/originals/1010051ilsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-105355",
+    "title": "Chromatic Fracture",
+    "catalogNo": "07",
+    "sourceFile": "105355absdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/105355absdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-105355-full",
+        "part": "full",
+        "url": "/assets/originals/105355absdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-24029",
+    "title": "Portrait Sequence",
+    "catalogNo": "08",
+    "sourceFile": "24029posdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/24029posdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-24029-full",
+        "part": "full",
+        "url": "/assets/originals/24029posdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-307400",
+    "title": "Vertical Register",
+    "catalogNo": "09",
+    "sourceFile": "307400rgsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/307400rgsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-307400-full",
+        "part": "full",
+        "url": "/assets/originals/307400rgsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-400931",
+    "title": "Mountain Light Study",
+    "catalogNo": "10",
+    "sourceFile": "400931mtsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/400931mtsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-400931-full",
+        "part": "full",
+        "url": "/assets/originals/400931mtsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-909246",
+    "title": "Interior Ledger",
+    "catalogNo": "11",
+    "sourceFile": "909246ilsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/909246ilsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-909246-full",
+        "part": "full",
+        "url": "/assets/originals/909246ilsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-911923",
+    "title": "Abstract Surface",
+    "catalogNo": "12",
+    "sourceFile": "911923absdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/911923absdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-911923-full",
+        "part": "full",
+        "url": "/assets/originals/911923absdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-917831",
+    "title": "Illustrated Margin",
+    "catalogNo": "13",
+    "sourceFile": "917831ilsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/917831ilsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-917831-full",
+        "part": "full",
+        "url": "/assets/originals/917831ilsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  },
+  {
+    "id": "specimen-998418",
+    "title": "Catalog Leaf",
+    "catalogNo": "14",
+    "sourceFile": "998418ilsdl.jpg",
+    "hasCutouts": false,
+    "originalUrl": "/assets/originals/998418ilsdl.jpg",
+    "layers": [
+      {
+        "id": "specimen-998418-full",
+        "part": "full",
+        "url": "/assets/originals/998418ilsdl.jpg",
+        "offset": [0, 0],
+        "scale": 1
+      }
+    ]
+  }
+]

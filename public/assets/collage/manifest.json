@@ -1,0 +1,110 @@
+[
+  {
+    "path": "01_Desert/Camel_Rider.png",
+    "width": 422,
+    "height": 536,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 123063,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "01_Desert/Buildings.png",
+    "width": 762,
+    "height": 342,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 166816,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "01_Desert/Bridge.png",
+    "width": 726,
+    "height": 271,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 93816,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "01_Desert/Palm_Trees.png",
+    "width": 713,
+    "height": 543,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 192350,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "02_Picnic/Grandstand.png",
+    "width": 807,
+    "height": 442,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 126395,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "02_Picnic/Flag.png",
+    "width": 214,
+    "height": 473,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 75922,
+    "edge_alpha_max": 0
+  },
+  {
+    "path": "02_Picnic/People.png",
+    "width": 842,
+    "height": 461,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 157464,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "02_Picnic/Tree.png",
+    "width": 501,
+    "height": 546,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 139521,
+    "edge_alpha_max": 0
+  },
+  {
+    "path": "03_Three_Little_Pigs/Wolf.png",
+    "width": 584,
+    "height": 673,
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "transparent_pixels": 193039,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "03_Three_Little_Pigs/Pig_in_Barrel.png",
+    "width": 666,
+    "height": 498,
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "transparent_pixels": 134850,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "03_Three_Little_Pigs/Wildflowers.png",
+    "width": 506,
+    "height": 449,
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "transparent_pixels": 115172,
+    "edge_alpha_max": 1
+  },
+  {
+    "path": "03_Three_Little_Pigs/Dust.png",
+    "width": 644,
+    "height": 576,
+    "alpha_min": 0,
+    "alpha_max": 254,
+    "transparent_pixels": 152666,
+    "edge_alpha_max": 1
+  }
+]

@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --color-mute: #8a8a86;
+  --color-line: #111111;
+  --color-hair: #e5e5e5;
+  --font-display: 'Doto', sans-serif;
+  --font-sans: 'Pretendard', 'Noto Sans KR', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #111111;
+  color: #ffffff;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-synthesis: none;
+}
+
+.font-display-sub {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-synthesis: none;
+}
+
+.hairline {
+  border-color: var(--color-line);
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-rise {
+  animation: fade-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
