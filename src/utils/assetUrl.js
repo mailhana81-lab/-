@@ -5,6 +5,5 @@
 export function assetUrl(path) {
   if (!path) return ''
   if (/^https?:\/\//i.test(path)) return encodeURI(path)
-  const normalized = path.startsWith('/') ? path : `/${path}`
-  return encodeURI(normalized)
+  return encodeURI(import.meta.env.BASE_URL + path.replace(/^\/+/, ''))
 }

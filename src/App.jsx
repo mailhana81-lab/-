@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import TopNav from './components/TopNav'
 import Scene1Select from './scenes/Scene1Select'
 import Scene2NeuralStage from './scenes/Scene2NeuralStage'
@@ -6,7 +6,7 @@ import Scene3SpecimenCabinet from './scenes/Scene3SpecimenCabinet'
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <div className="min-h-screen">
         <TopNav />
         <main>
@@ -18,6 +18,6 @@ export default function App() {
           </Routes>
         </main>
       </div>
-    </BrowserRouter>
+    </HashRouter>
   )
 }
