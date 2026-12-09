@@ -50,10 +50,6 @@ export default function Scene1Select() {
     [selectedIds],
   )
 
-  const focusedImage = focusedImageId
-    ? imagesData.find((img) => img.id === focusedImageId)
-    : null
-
   const focusedSelection = focusedImageId
     ? selectedEnriched.find((s) => s.imageId === focusedImageId)
     : null
@@ -176,7 +172,7 @@ export default function Scene1Select() {
             </p>
           ) : (
             <ul className="space-y-1">
-              {selectedEnriched.map((item, index) => (
+              {selectedEnriched.map((item) => (
                 <li key={item.imageId}>
                   <div
                     className={[
@@ -191,9 +187,6 @@ export default function Scene1Select() {
                       onClick={() => focusImage(item.imageId)}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
-                      <span className="font-display-sub w-5 shrink-0 text-[11px] tracking-[0.06em] text-[#111111]">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
                       <span className="h-12 w-9 shrink-0 overflow-hidden border border-[#E5E5E5] bg-[#F3F3F3]">
                         <img
                           src={assetUrl(item.originalUrl)}
@@ -202,10 +195,7 @@ export default function Scene1Select() {
                         />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-sans text-[12px]">
-                          {item.title}
-                        </span>
-                        <span className="mt-1 inline-flex items-center gap-1.5 font-sans text-[10px] tracking-[0.06em] text-mute uppercase">
+                        <span className="inline-flex items-center gap-1.5 font-sans text-[10px] tracking-[0.06em] text-mute uppercase">
                           <span
                             className="inline-block h-2 w-2"
                             style={{
@@ -262,14 +252,6 @@ export default function Scene1Select() {
                             alt=""
                             className="h-full w-full object-cover"
                           />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate font-sans text-[11px]">
-                            {image.title}
-                          </span>
-                          <span className="font-display-sub text-[10px] tracking-[0.08em] text-[#111111]">
-                            {image.catalogNo}
-                          </span>
                         </span>
                       </button>
                     </li>
@@ -429,14 +411,8 @@ export default function Scene1Select() {
             >
               <div className="w-full max-w-[720px]">
                 <div className="mb-3 text-center">
-                  <p className="font-display-sub text-[11px] tracking-[0.16em] text-[#111111]">
-                    {focusedImage?.catalogNo ?? '--'}
-                  </p>
-                  <p className="mt-1 font-sans text-[14px]">
-                    {focusedImage?.title}
-                  </p>
-                  <p className="mt-1 font-sans text-[11px] text-mute">
-                    이 이미지에 대한 인식 키워드를 하나 선택하세요
+                  <p className="font-sans text-[13px] text-mute">
+                    이 사진을 보고 어떤 생각이 드시나요?
                     {focusedSelection?.keywordLabel
                       ? ` · 현재: ${focusedSelection.keywordLabel}`
                       : ''}
