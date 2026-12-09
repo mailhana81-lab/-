@@ -1,5 +1,5 @@
 ---
-description: Local edits, dev-server checks, commit locally, push only when deploy is requested
+description: Local edits with HMR, no browser automation, commit locally, push only when deploy is requested
 alwaysApply: true
 ---
 
@@ -9,8 +9,10 @@ Apply website changes in this local project. Do not push to GitHub until the use
 
 ## While editing
 
-- Keep changes in the working tree and verify them on the local dev server (`npm run dev`) before treating a UI change as done.
-- Exercise the changed flow in the browser. If Node or npm is unavailable, say so and do not claim the page was checked.
+- Do not open or operate the browser unless the user explicitly asks. Skip screenshots, visual analysis, and clicks.
+- Keep the local dev server running (`npm run dev`). Do not restart it unless it has stopped. Leave Vite HMR enabled so a save updates the user's own browser.
+- Check code-level errors when needed. The user checks the visual result.
+- After a change, explain only what changed, briefly.
 - When a major feature is complete, create a local git commit. Do not commit secrets or `.DS_Store`.
 - Leave unrelated files unstaged.
 
