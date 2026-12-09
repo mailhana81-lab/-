@@ -249,6 +249,8 @@ export default function Scene1GalleryCanvas({
     mount.appendChild(renderer.domElement)
 
     controls = new OrbitControls(camera, renderer.domElement)
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN
+    controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE
     controls.enableDamping = true
     controls.dampingFactor = 0.065
     controls.minDistance = 6
@@ -360,9 +362,14 @@ export default function Scene1GalleryCanvas({
       renderer.setSize(w, h)
     }
 
+    function onContextMenu(event) {
+      event.preventDefault()
+    }
+
     renderer.domElement.addEventListener('pointermove', onPointerMove)
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('contextmenu', onContextMenu)
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('resize', onResize)
 
@@ -657,6 +664,7 @@ export default function Scene1GalleryCanvas({
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('contextmenu', onContextMenu)
       renderer.domElement.removeEventListener('wheel', onWheel)
       window.removeEventListener('resize', onResize)
       controls.dispose()

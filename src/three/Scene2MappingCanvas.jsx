@@ -141,6 +141,8 @@ export default function Scene2MappingCanvas({
     mount.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN
+    controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE
     controls.enableDamping = true
     controls.dampingFactor = 0.055
     controls.autoRotate = true
@@ -691,9 +693,14 @@ export default function Scene2MappingCanvas({
       }
     }
 
+    function onContextMenu(event) {
+      event.preventDefault()
+    }
+
     renderer.domElement.addEventListener('pointerdown', onPointerDown)
     renderer.domElement.addEventListener('pointermove', onPointerMove)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('contextmenu', onContextMenu)
     controls.addEventListener('start', onControlsStart)
     controls.addEventListener('end', onControlsEnd)
     window.addEventListener('resize', onResize)
@@ -958,6 +965,7 @@ export default function Scene2MappingCanvas({
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('contextmenu', onContextMenu)
       controls.removeEventListener('start', onControlsStart)
       controls.removeEventListener('end', onControlsEnd)
       window.removeEventListener('resize', onResize)
