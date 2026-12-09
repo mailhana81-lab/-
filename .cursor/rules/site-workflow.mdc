@@ -1,0 +1,21 @@
+---
+description: Local edits, dev-server checks, commit locally, push only when deploy is requested
+alwaysApply: true
+---
+
+# Site edit workflow
+
+Apply website changes in this local project. Do not push to GitHub until the user explicitly asks to deploy.
+
+## While editing
+
+- Keep changes in the working tree and verify them on the local dev server (`npm run dev`) before treating a UI change as done.
+- Exercise the changed flow in the browser. If Node or npm is unavailable, say so and do not claim the page was checked.
+- When a major feature is complete, create a local git commit. Do not commit secrets or `.DS_Store`.
+- Leave unrelated files unstaged.
+
+## Deploy only on request
+
+- Push only after an explicit deploy request.
+- Review the commits accumulated since `origin/main`, then update the existing remote `origin` (`https://github.com/mailhana81-lab/-.git`). Do not create a new repository or change the remote.
+- Keep the live URL and deploy settings: `base: '/-/'` in `vite.config.js`, GitHub Pages output in `docs/`, and the existing project site. Do not change the base path or Pages source unless the user asks.
