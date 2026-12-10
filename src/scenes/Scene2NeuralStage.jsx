@@ -50,10 +50,10 @@ function RegionCallout({ item, anchor, onClose }) {
 
   const useLeader = Boolean(anchor?.visible && anchor.type === 'region')
   const labelX = useLeader
-    ? Math.min(anchor.x + 72, window.innerWidth - 300)
+    ? Math.min(anchor.x + 72, window.innerWidth - 380)
     : undefined
   const labelY = useLeader
-    ? Math.max(24, Math.min(anchor.y - 20, window.innerHeight - 220))
+    ? Math.max(24, Math.min(anchor.y - 20, window.innerHeight - 420))
     : undefined
   const elbowX = useLeader ? anchor.x + 36 : 0
   const elbowY = useLeader ? anchor.y - 8 : 0
@@ -73,44 +73,49 @@ function RegionCallout({ item, anchor, onClose }) {
       )}
       <div
         className={[
-          'pointer-events-auto w-[min(280px,72vw)] border border-[#111111] bg-white px-3 py-2.5',
+          'pointer-events-auto max-h-[min(72vh,560px)] w-[min(360px,88vw)] overflow-y-auto border border-[#111111] bg-white px-4 py-4',
           useLeader ? 'absolute' : 'absolute top-4 right-4',
         ].join(' ')}
         style={useLeader ? { left: labelX, top: labelY } : undefined}
       >
-        <div className="flex items-start justify-between gap-2">
-          <p className="font-display text-[13px] font-extrabold tracking-[0.12em] text-[#111111]">
-            {rule.brainRegionCode}
-            <span className="ml-2 font-sans text-[12px] font-normal tracking-normal">
-              {rule.brainRegion}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="font-sans text-[22px] leading-none text-[#111111]">
+              {rule.label}
+            </p>
+            <span className="inline-flex items-center border border-[#111111] px-2.5 py-1 font-sans text-[13px] leading-none text-[#111111]">
+              {rule.brainRegionCode} {rule.brainRegion}
             </span>
-          </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="font-display text-[12px] text-[#666666] hover:text-[#111111]"
+            className="shrink-0 font-sans text-[16px] leading-none text-[#666666] hover:text-[#111111]"
             aria-label="닫기"
           >
             ×
           </button>
         </div>
-        <span className="mt-2 inline-block border border-[#111111] px-1.5 py-0.5 font-sans text-[10px] text-[#111111]">
-          {rule.label}
-        </span>
-        <p className="mt-2 border-t border-[#E5E5E5] pt-2 font-sans text-[10px] leading-relaxed text-[#666666]">
-          <span className="font-display tracking-[0.08em] text-[#111111]">
-            FUNCTION
-          </span>
-          <br />
-          {rule.brainFunction}
-        </p>
-        <p className="mt-2 font-sans text-[10px] leading-relaxed text-[#666666]">
-          <span className="font-display tracking-[0.08em] text-[#111111]">
-            HORMONE · {rule.hormone}
-          </span>
-          <br />
-          {rule.hormoneRole}
-        </p>
+        <div className="mt-3.5 border-t border-[#E5E5E5]" />
+        <section className="mt-4">
+          <h3 className="font-display text-[15px] tracking-[0.04em] text-[#111111]">
+            Function
+          </h3>
+          <p className="mt-2.5 font-sans text-[12px] leading-relaxed text-[#666666]">
+            {rule.brainFunction}
+          </p>
+        </section>
+        <section className="mt-5">
+          <h3 className="font-display text-[15px] tracking-[0.04em] text-[#111111]">
+            Hormone
+          </h3>
+          <p className="mt-2.5 font-sans text-[12px] leading-relaxed text-[#111111]">
+            {rule.hormone}
+          </p>
+          <p className="mt-1.5 font-sans text-[12px] leading-relaxed text-[#666666]">
+            {rule.hormoneRole}
+          </p>
+        </section>
       </div>
     </div>
   )
