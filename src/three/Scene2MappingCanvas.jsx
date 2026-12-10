@@ -769,7 +769,7 @@ export default function Scene2MappingCanvas({
       if (kind === 'pinch') {
         const scale = Math.pow(
           0.95,
-          controls.zoomSpeed * Math.abs(event.deltaY * 0.01),
+          controls.zoomSpeed * Math.abs(event.deltaY * 0.01) * 3,
         )
         if (event.deltaY < 0) controls.dollyIn(scale)
         else if (event.deltaY > 0) controls.dollyOut(scale)
