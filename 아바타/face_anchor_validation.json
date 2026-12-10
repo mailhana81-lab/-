@@ -1,0 +1,341 @@
+{
+  "status": "PASS",
+  "source_original": "/Users/kimhana/Downloads/Free Pack - Chibi Base Mesh (Rigged).blend",
+  "original_left_untouched": true,
+  "outputs": {
+    "blend": {
+      "path": "/Users/kimhana/Documents/Codex/2026-12-10/referenced-chatgpt-conversation-this-is-an/outputs/Free Pack - Chibi Base Mesh (Rigged)_face_anchors.blend",
+      "bytes": 1236964,
+      "sha256": "aad188f8e4f51f6f7a99717cf2e733c1efc699b0dbbc23ef97b48a522a4156c9"
+    },
+    "glb": {
+      "path": "/Users/kimhana/Documents/Codex/2026-12-10/referenced-chatgpt-conversation-this-is-an/outputs/Free Pack - Chibi Base Mesh (Rigged)_face_anchors.glb",
+      "bytes": 97952,
+      "sha256": "725616a8033e30b4c9193455a1a150eaa840c5f8c97d2ee622e7aadf01978081"
+    }
+  },
+  "source_snapshot": {
+    "objects": [
+      [
+        "BaseMesh_Chibi",
+        "ARMATURE"
+      ],
+      [
+        "SM_Chibi_Body",
+        "MESH"
+      ],
+      [
+        "SM_Chibi_Eye",
+        "MESH"
+      ]
+    ],
+    "meshes": {
+      "SM_Chibi_Eye": {
+        "vertices": 84,
+        "polygons": 82
+      },
+      "SM_Chibi_Body": {
+        "vertices": 1047,
+        "polygons": 1050
+      }
+    },
+    "armature": {
+      "name": "BaseMesh_Chibi",
+      "bone_count": 31,
+      "bones": [
+        "Head",
+        "HeadTop_End",
+        "Hips",
+        "Left_Arm",
+        "Left_Foot",
+        "Left_ForeArm",
+        "Left_Hand",
+        "Left_HandIndex1",
+        "Left_HandIndex2",
+        "Left_HandIndex2.001",
+        "Left_HandIndex3",
+        "Left_Leg",
+        "Left_Shoulder",
+        "Left_ToeBase",
+        "Left_UpLeg",
+        "Neck",
+        "RightArm",
+        "RightFoot",
+        "RightForeArm",
+        "RightHand",
+        "RightHandIndex1",
+        "RightHandIndex2",
+        "RightHandIndex2.001",
+        "RightHandIndex3",
+        "RightLeg",
+        "RightShoulder",
+        "RightToeBase",
+        "RightUpLeg",
+        "Spine",
+        "Spine1",
+        "Spine2"
+      ]
+    }
+  },
+  "export_options": {
+    "filepath": "/Users/kimhana/Documents/Codex/2026-12-10/referenced-chatgpt-conversation-this-is-an/outputs/Free Pack - Chibi Base Mesh (Rigged)_face_anchors.glb",
+    "export_format": "GLB",
+    "export_yup": true,
+    "export_animations": true,
+    "export_skins": true,
+    "export_def_bones": true,
+    "export_apply": false,
+    "export_extras": true,
+    "export_cameras": false,
+    "export_lights": false
+  },
+  "glb_summary": {
+    "asset": {
+      "generator": "Khronos glTF Blender I/O v4.3.47",
+      "version": "2.0"
+    },
+    "scene_count": 1,
+    "node_count": 38,
+    "mesh_count": 2,
+    "skin_count": 1,
+    "animation_count": 0,
+    "required_node_presence": {
+      "Eye_L": true,
+      "Eye_R": true,
+      "Nose": true,
+      "Mouth": true,
+      "Head": true,
+      "BaseMesh_Chibi": true
+    }
+  },
+  "anchors": {
+    "Eye_L": {
+      "blend": {
+        "world_location": [
+          0.042442307,
+          -0.14199996,
+          0.306218415
+        ],
+        "local_location": [
+          10.316391945,
+          -39.615577698,
+          -4.242580891
+        ],
+        "local_rotation_euler": [
+          1.570796251,
+          -2e-09,
+          -3.141592503
+        ],
+        "local_scale": [
+          99.999969482,
+          99.999794006,
+          99.999969482
+        ],
+        "parent": "BaseMesh_Chibi",
+        "parent_type": "BONE",
+        "parent_bone": "Head"
+      },
+      "head_follow_test_delta": 0.010000007621444462,
+      "restored_delta": 0.0,
+      "glb": {
+        "present": true,
+        "node_index": 1,
+        "parent_node": "Head",
+        "translation": [
+          10.316390037536621,
+          -13.668057441711426,
+          -4.242580890655518
+        ],
+        "rotation": [
+          7.748604957669158e-08,
+          -1,
+          -3.774895418473534e-08,
+          1.19210008531212e-09
+        ],
+        "scale": [
+          99.99998474121094,
+          99.99998474121094,
+          99.99980926513672
+        ],
+        "matrix": null,
+        "extras": {
+          "attachment_role": "Eye_L",
+          "target_bone": "Head",
+          "model_forward_axis": "-Y",
+          "intended_use": "Image attachment reference for Three.js"
+        }
+      }
+    },
+    "Eye_R": {
+      "blend": {
+        "world_location": [
+          -0.042442299,
+          -0.14199996,
+          0.306218415
+        ],
+        "local_location": [
+          10.316392899,
+          -39.615577698,
+          4.245879173
+        ],
+        "local_rotation_euler": [
+          1.570796251,
+          -5e-09,
+          -3.141592503
+        ],
+        "local_scale": [
+          99.999961853,
+          99.999786377,
+          99.999961853
+        ],
+        "parent": "BaseMesh_Chibi",
+        "parent_type": "BONE",
+        "parent_bone": "Head"
+      },
+      "head_follow_test_delta": 0.010000007621444462,
+      "restored_delta": 0.0,
+      "glb": {
+        "present": true,
+        "node_index": 2,
+        "parent_node": "Head",
+        "translation": [
+          10.316390037536621,
+          -13.668057441711426,
+          4.245879650115967
+        ],
+        "rotation": [
+          7.510188027026743e-08,
+          -1,
+          -3.774895418473534e-08,
+          2.3841919549738577e-09
+        ],
+        "scale": [
+          99.99996185302734,
+          99.99996948242188,
+          99.99980163574219
+        ],
+        "matrix": null,
+        "extras": {
+          "attachment_role": "Eye_R",
+          "target_bone": "Head",
+          "model_forward_axis": "-Y",
+          "intended_use": "Image attachment reference for Three.js"
+        }
+      }
+    },
+    "Nose": {
+      "blend": {
+        "world_location": [
+          -0.0,
+          -0.14199996,
+          0.271218419
+        ],
+        "local_location": [
+          6.820901394,
+          -39.793041229,
+          0.001649872
+        ],
+        "local_rotation_euler": [
+          1.570796251,
+          -5e-09,
+          -3.141592503
+        ],
+        "local_scale": [
+          99.999961853,
+          99.999786377,
+          99.999961853
+        ],
+        "parent": "BaseMesh_Chibi",
+        "parent_type": "BONE",
+        "parent_bone": "Head"
+      },
+      "head_follow_test_delta": 0.010000037452803482,
+      "restored_delta": 0.0,
+      "glb": {
+        "present": true,
+        "node_index": 4,
+        "parent_node": "Head",
+        "translation": [
+          6.820897102355957,
+          -13.845520973205566,
+          0.0016498718177899718
+        ],
+        "rotation": [
+          7.510188027026743e-08,
+          -1,
+          -3.774895418473534e-08,
+          2.3841919549738577e-09
+        ],
+        "scale": [
+          99.99996185302734,
+          99.99996948242188,
+          99.99980163574219
+        ],
+        "matrix": null,
+        "extras": {
+          "attachment_role": "Nose",
+          "target_bone": "Head",
+          "model_forward_axis": "-Y",
+          "intended_use": "Image attachment reference for Three.js"
+        }
+      }
+    },
+    "Mouth": {
+      "blend": {
+        "world_location": [
+          -0.0,
+          -0.14199993,
+          0.239218414
+        ],
+        "local_location": [
+          3.625022411,
+          -39.955291748,
+          0.00165012
+        ],
+        "local_rotation_euler": [
+          1.570796251,
+          -5e-09,
+          -3.141592503
+        ],
+        "local_scale": [
+          99.999969482,
+          99.999794006,
+          99.999961853
+        ],
+        "parent": "BaseMesh_Chibi",
+        "parent_type": "BONE",
+        "parent_bone": "Head"
+      },
+      "head_follow_test_delta": 0.010000022537135111,
+      "restored_delta": 0.0,
+      "glb": {
+        "present": true,
+        "node_index": 3,
+        "parent_node": "Head",
+        "translation": [
+          3.6250178813934326,
+          -14.007772445678711,
+          0.0016501196660101414
+        ],
+        "rotation": [
+          7.629396492347951e-08,
+          -1,
+          -3.774895418473534e-08,
+          2.3841961738213513e-09
+        ],
+        "scale": [
+          99.99998474121094,
+          99.99996948242188,
+          99.99980926513672
+        ],
+        "matrix": null,
+        "extras": {
+          "attachment_role": "Mouth",
+          "target_bone": "Head",
+          "model_forward_axis": "-Y",
+          "intended_use": "Image attachment reference for Three.js"
+        }
+      }
+    }
+  }
+}
