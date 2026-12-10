@@ -22,7 +22,7 @@ export const BRAIN_GROUPS = [
   { id: 'Visual Pathway', color: '#5C4D7A', summary: '시교차와 시각로.' },
 ]
 
-const BASE_COLOR = '#D9D9D9'
+const BASE_COLOR = '#777777'
 const SELECT_COLOR = '#E53935'
 
 export const MATERIAL_PRESETS = {
@@ -41,14 +41,16 @@ export const MATERIAL_PRESETS = {
     attenuationDistance: 1.35,
     envMapIntensity: 0.95,
     specularIntensity: 0.55,
+    keyLight: 2.4,
+    exposure: 1.15,
   },
   jelly: {
     id: 'jelly',
     label: 'Soft Jelly',
-    opacity: 0.8,
+    opacity: 0.54,
     roughness: 0.16,
-    gloss: 0.64,
-    transmission: 0.5,
+    gloss: 0.08,
+    transmission: 0.22,
     thickness: 1.2,
     ior: 1.33,
     clearcoatRoughness: 0.14,
@@ -57,6 +59,8 @@ export const MATERIAL_PRESETS = {
     attenuationDistance: 0.42,
     envMapIntensity: 1.2,
     specularIntensity: 1,
+    keyLight: 2.4,
+    exposure: 0.9,
   },
 }
 
@@ -74,23 +78,57 @@ function materialsOf(mesh) {
   return Array.isArray(mesh.material) ? mesh.material : [mesh.material]
 }
 
-function paintMesh(mesh, { color, opacity, transmission, emissive, emissiveIntensity, depthWrite }) {
+function paintMesh(mesh, { color, opacity, transmission, emissive, emissiveIntensity, depthWrite, colorWrite }) {
   const transparent = opacity < 0.999 || transmission > 0.02
   materialsOf(mesh).forEach((material) => {
     if (material.color) material.color.set(color)
+    if (material.attenuationColor) material.attenuationColor.set(color)
     material.opacity = opacity
     material.transparent = transparent
     material.depthWrite = depthWrite
+    material.colorWrite = colorWrite
     material.polygonOffset = !depthWrite
     material.polygonOffsetFactor = depthWrite ? 0 : 1
     material.polygonOffsetUnits = depthWrite ? 0 : 1
     if ('transmission' in material) material.transmission = transmission
-    if (material.attenuationColor) material.attenuationColor.set(color)
     if (material.emissive) material.emissive.set(emissive)
     if ('emissiveIntensity' in material) material.emissiveIntensity = emissiveIntensity
     material.needsUpdate = true
   })
   mesh.renderOrder = depthWrite ? 2 : 1
+}
+
+function shuffledPointGeometry(geometry) {
+  const source = geometry.getAttribute('position')
+  if (!source) return null
+  const count = source.count
+  const order = new Uint32Array(count)
+  for (let index = 0; index < count; index += 1) order[index] = index
+  let seed = (count * 17 + 1) % 2147483647
+  for (let index = count - 1; index > 0; index -= 1) {
+    seed = (seed * 16807) % 2147483647
+    const swap = seed % (index + 1)
+    const current = order[index]
+    order[index] = order[swap]
+    order[swap] = current
+  }
+  const positions = new Float32Array(count * 3)
+  for (let index = 0; index < count; index += 1) {
+    const vertex = order[index]
+    positions[index * 3] = source.getX(vertex)
+    positions[index * 3 + 1] = source.getY(vertex)
+    positions[index * 3 + 2] = source.getZ(vertex)
+  }
+  const points = new THREE.BufferGeometry()
+  points.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  points.computeBoundingSphere()
+  return points
+}
+
+function copyLocalTransform(from, to) {
+  to.position.copy(from.position)
+  to.quaternion.copy(from.quaternion)
+  to.scale.copy(from.scale)
 }
 
 export function createBrainAtlas() {
@@ -102,45 +140,60 @@ export function createBrainAtlas() {
   const byGroup = new Map()
   let selected = null
   let look = {
-    preset: 'glass',
-    opacity: MATERIAL_PRESETS.glass.opacity,
-    roughness: MATERIAL_PRESETS.glass.roughness,
-    gloss: MATERIAL_PRESETS.glass.gloss,
-    transmission: MATERIAL_PRESETS.glass.transmission,
+    preset: 'jelly',
+    opacity: MATERIAL_PRESETS.jelly.opacity,
+    roughness: MATERIAL_PRESETS.jelly.roughness,
+    gloss: MATERIAL_PRESETS.jelly.gloss,
+    transmission: MATERIAL_PRESETS.jelly.transmission,
+  }
+  let surface = { mode: 'points', pointSize: 0.07, density: 0.5 }
+  const pointMaterial = new THREE.PointsMaterial({
+    color: BASE_COLOR,
+    size: surface.pointSize,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: true,
+  })
+  const wireMaterial = new THREE.MeshBasicMaterial({
+    color: BASE_COLOR,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: true,
+  })
+
+  function showSurface(mesh, mode) {
+    if (mesh.userData.points) mesh.userData.points.visible = mode === 'points'
+    if (mesh.userData.wire) mesh.userData.wire.visible = mode === 'wire'
   }
 
   function styleGroup(name, mode) {
     const meshes = byGroup.get(name) || []
-    const baseOpacity = look.opacity
     meshes.forEach((mesh) => {
       if (mode === 'selected') {
+        showSurface(mesh, null)
         paintMesh(mesh, {
           color: SELECT_COLOR,
-          opacity: Math.max(baseOpacity, 0.92),
-          transmission: Math.min(look.transmission, 0.18),
+          opacity: look.opacity,
+          transmission: look.transmission,
           emissive: SELECT_COLOR,
-          emissiveIntensity: 0.38,
+          emissiveIntensity: 0.28,
           depthWrite: true,
+          colorWrite: true,
         })
-      } else if (mode === 'dim') {
-        paintMesh(mesh, {
-          color: BASE_COLOR,
-          opacity: Math.min(0.28, baseOpacity * 0.38),
-          transmission: look.transmission,
-          emissive: '#000000',
-          emissiveIntensity: 0,
-          depthWrite: false,
-        })
-      } else {
-        paintMesh(mesh, {
-          color: BASE_COLOR,
-          opacity: baseOpacity,
-          transmission: look.transmission,
-          emissive: '#000000',
-          emissiveIntensity: 0,
-          depthWrite: baseOpacity >= 0.55,
-        })
+        return
       }
+      showSurface(mesh, surface.mode)
+      paintMesh(mesh, {
+        color: BASE_COLOR,
+        opacity: 0,
+        transmission: 0,
+        emissive: '#000000',
+        emissiveIntensity: 0,
+        depthWrite: false,
+        colorWrite: false,
+      })
     })
   }
 
@@ -181,6 +234,26 @@ export function createBrainAtlas() {
       material.envMapIntensity = preset.envMapIntensity
       material.specularIntensity = preset.specularIntensity
       material.needsUpdate = true
+    })
+    selectGroup(selected)
+    return pickMeshes.length
+  }
+
+  function applySurface(settings) {
+    if (!settings) return 0
+    surface = {
+      mode: settings.mode === 'wire' ? 'wire' : 'points',
+      pointSize: settings.pointSize,
+      density: settings.density,
+    }
+    pointMaterial.size = surface.pointSize
+    pointMaterial.needsUpdate = true
+    pickMeshes.forEach((mesh) => {
+      const points = mesh.userData.points
+      const position = points?.geometry?.getAttribute('position')
+      if (!position) return
+      const shown = Math.max(1, Math.round(position.count * surface.density))
+      points.geometry.setDrawRange(0, Math.min(position.count, shown))
     })
     selectGroup(selected)
     return pickMeshes.length
@@ -237,6 +310,26 @@ export function createBrainAtlas() {
           object.userData.regionId = regionId
           byId.set(regionId, object)
           pickMeshes.push(object)
+
+          const pointGeometry = shuffledPointGeometry(object.geometry)
+          if (pointGeometry) {
+            const points = new THREE.Points(pointGeometry, pointMaterial)
+            copyLocalTransform(object, points)
+            points.renderOrder = 1
+            points.raycast = () => {}
+            object.parent.add(points)
+            object.userData.points = points
+            const shown = Math.max(1, Math.round(pointGeometry.getAttribute('position').count * surface.density))
+            pointGeometry.setDrawRange(0, shown)
+          }
+
+          const wire = new THREE.Mesh(object.geometry, wireMaterial)
+          copyLocalTransform(object, wire)
+          wire.renderOrder = 1
+          wire.visible = false
+          wire.raycast = () => {}
+          object.parent.add(wire)
+          object.userData.wire = wire
         })
 
         for (const group of BRAIN_GROUPS) {
@@ -274,6 +367,7 @@ export function createBrainAtlas() {
     ready,
     selectGroup,
     applyLook,
+    applySurface,
     setActiveRegion,
     resetRegions() {
       return selectGroup(null)

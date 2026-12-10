@@ -205,16 +205,21 @@ export default function Scene2NeuralStage() {
   const [activeItemId, setActiveItemId] = useState(null)
   const [activeGroup, setActiveGroup] = useState(null)
   const [materialTest, setMaterialTest] = useState(() => {
-    const preset = MATERIAL_PRESETS.glass
+    const preset = MATERIAL_PRESETS.jelly
     return {
       preset: preset.id,
       opacity: preset.opacity,
       roughness: preset.roughness,
       gloss: preset.gloss,
       transmission: preset.transmission,
-      keyLight: 2.4,
-      exposure: 1.15,
+      keyLight: preset.keyLight,
+      exposure: preset.exposure,
     }
+  })
+  const [surfaceTest, setSurfaceTest] = useState({
+    mode: 'points',
+    pointSize: 0.07,
+    density: 0.5,
   })
   const [activeSlideId, setActiveSlideId] = useState(null)
   const [anchor, setAnchor] = useState(null)
@@ -225,6 +230,7 @@ export default function Scene2NeuralStage() {
   const [openPanels, setOpenPanels] = useState({
     specimens: false,
     groups: false,
+    surface: false,
     material: false,
   })
   const captureApiRef = useRef(null)
@@ -342,6 +348,7 @@ export default function Scene2NeuralStage() {
         onSelectGroup={setActiveGroup}
         activeGroup={activeGroup}
         materialTest={materialTest}
+        surfaceTest={surfaceTest}
         onAnchorScreen={setAnchor}
         captureApiRef={captureApiRef}
       />
@@ -466,6 +473,62 @@ export default function Scene2NeuralStage() {
             </SettingsPanel>
 
             <SettingsPanel
+              title="SURFACE TEST"
+              open={openPanels.surface}
+              onToggle={() => togglePanel('surface')}
+            >
+              <div className="flex gap-1 px-3 pt-3">
+                {[
+                  ['points', 'Point Cloud'],
+                  ['wire', 'Wireframe'],
+                ].map(([mode, label]) => {
+                  const active = surfaceTest.mode === mode
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() =>
+                        setSurfaceTest((current) => ({ ...current, mode }))
+                      }
+                      className={[
+                        'flex-1 border px-2 py-1.5 font-sans text-[11px]',
+                        active
+                          ? 'border-[#111111] bg-[#111111] text-white'
+                          : 'border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]',
+                      ].join(' ')}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="space-y-2 px-3 py-3">
+                {[
+                  ['pointSize', '점 크기', 0.02, 0.18, 0.005],
+                  ['density', '밀도', 0.08, 1, 0.01],
+                ].map(([key, label, min, max, step]) => (
+                  <label key={key} className="block font-sans text-[11px] text-[#111111]">
+                    {label} {Number(surfaceTest[key]).toFixed(2)}
+                    <input
+                      className="mt-1 block w-full"
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={step}
+                      value={surfaceTest[key]}
+                      onChange={(event) =>
+                        setSurfaceTest((current) => ({
+                          ...current,
+                          [key]: Number(event.target.value),
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </SettingsPanel>
+
+            <SettingsPanel
               title="MATERIAL TEST"
               open={openPanels.material}
               onToggle={() => togglePanel('material')}
@@ -478,14 +541,15 @@ export default function Scene2NeuralStage() {
                       key={preset.id}
                       type="button"
                       onClick={() =>
-                        setMaterialTest((current) => ({
-                          ...current,
+                        setMaterialTest({
                           preset: preset.id,
                           opacity: preset.opacity,
                           roughness: preset.roughness,
                           gloss: preset.gloss,
                           transmission: preset.transmission,
-                        }))
+                          keyLight: preset.keyLight,
+                          exposure: preset.exposure,
+                        })
                       }
                       className={[
                         'flex-1 border px-2 py-1.5 font-sans text-[11px]',
