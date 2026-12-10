@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import {
   createMontageMaterial,
   setMontageIntensity,
@@ -88,6 +89,7 @@ export default function Scene2MappingCanvas({
   onSelectSlide,
   onSelectGroup,
   activeGroup = null,
+  materialTest = null,
   onAnchorScreen,
   captureApiRef = null,
 }) {
@@ -100,6 +102,7 @@ export default function Scene2MappingCanvas({
   const onSlideRef = useRef(onSelectSlide)
   const onGroupRef = useRef(onSelectGroup)
   const groupRef = useRef(activeGroup)
+  const materialRef = useRef(materialTest)
   const onAnchorRef = useRef(onAnchorScreen)
 
   stageRef.current = stage
@@ -110,6 +113,7 @@ export default function Scene2MappingCanvas({
   onSlideRef.current = onSelectSlide
   onGroupRef.current = onSelectGroup
   groupRef.current = activeGroup
+  materialRef.current = materialTest
   onAnchorRef.current = onAnchorScreen
 
   useEffect(() => {
@@ -126,6 +130,7 @@ export default function Scene2MappingCanvas({
     let lastActive = null
     let lastSlide = null
     let lastGroup = groupRef.current
+    let lastLook = ''
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(WHITE)
@@ -146,7 +151,13 @@ export default function Scene2MappingCanvas({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(mount.clientWidth, mount.clientHeight)
     renderer.setClearColor(WHITE, 1)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.15
     mount.appendChild(renderer.domElement)
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = envMap
+    pmrem.dispose()
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.mouseButtons.LEFT = THREE.MOUSE.PAN
@@ -159,7 +170,17 @@ export default function Scene2MappingCanvas({
     controls.maxDistance = 28
     controls.target.copy(REGION_CAMERA.DEFAULT.target)
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1))
+    scene.add(new THREE.AmbientLight(0xffffff, 0.42))
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d9d9, 0.75))
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4)
+    keyLight.position.set(3.2, 4.4, 2.8)
+    scene.add(keyLight)
+    const fillLight = new THREE.DirectionalLight(0xf5f7ff, 1.15)
+    fillLight.position.set(-3.6, 1.5, 1.4)
+    scene.add(fillLight)
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.7)
+    rimLight.position.set(-0.8, 2.6, -3.6)
+    scene.add(rimLight)
 
     const brainRoot = new THREE.Group()
     brainRoot.name = 'brainRoot'
@@ -841,6 +862,24 @@ export default function Scene2MappingCanvas({
         brain.selectGroup(groupRef.current)
         lastGroup = groupRef.current
       }
+      const look = materialRef.current
+      if (look) {
+        const lookKey = [
+          look.preset,
+          look.opacity,
+          look.roughness,
+          look.gloss,
+          look.transmission,
+          look.keyLight,
+          look.exposure,
+        ].join('|')
+        if (lookKey !== lastLook) {
+          const meshCount = brain.applyLook(look)
+          keyLight.intensity = look.keyLight
+          renderer.toneMappingExposure = look.exposure
+          if (meshCount > 0) lastLook = lookKey
+        }
+      }
       if (st === 'C' && slideId !== lastSlide) lastSlide = slideId
 
       if (cameraLocked) {
@@ -995,6 +1034,7 @@ export default function Scene2MappingCanvas({
       controls.removeEventListener('end', onControlsEnd)
       window.removeEventListener('resize', onResize)
       controls.dispose()
+      envMap.dispose()
       disposeObject3D(scene)
       renderer.dispose()
       if (renderer.domElement.parentNode === mount) {

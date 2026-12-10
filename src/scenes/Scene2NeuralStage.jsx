@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Scene2MappingCanvas from '../three/Scene2MappingCanvas'
-import { BRAIN_GROUPS, brainGroupInfo } from '../three/brainAtlas'
+import { BRAIN_GROUPS, MATERIAL_PRESETS, brainGroupInfo } from '../three/brainAtlas'
 import { assetUrl } from '../utils/assetUrl'
 import { getNeuroRule } from '../utils/getNeuroRule'
 import {
@@ -171,6 +171,18 @@ export default function Scene2NeuralStage() {
   const [stage, setStage] = useState('A')
   const [activeItemId, setActiveItemId] = useState(null)
   const [activeGroup, setActiveGroup] = useState(null)
+  const [materialTest, setMaterialTest] = useState(() => {
+    const preset = MATERIAL_PRESETS.glass
+    return {
+      preset: preset.id,
+      opacity: preset.opacity,
+      roughness: preset.roughness,
+      gloss: preset.gloss,
+      transmission: preset.transmission,
+      keyLight: 2.4,
+      exposure: 1.15,
+    }
+  })
   const [activeSlideId, setActiveSlideId] = useState(null)
   const [anchor, setAnchor] = useState(null)
   const [layoutSeed, setLayoutSeed] = useState(1)
@@ -286,6 +298,7 @@ export default function Scene2NeuralStage() {
         onSelectSlide={setActiveSlideId}
         onSelectGroup={setActiveGroup}
         activeGroup={activeGroup}
+        materialTest={materialTest}
         onAnchorScreen={setAnchor}
         captureApiRef={captureApiRef}
       />
@@ -347,6 +360,73 @@ export default function Scene2NeuralStage() {
               )
             })}
           </ul>
+        </aside>
+      )}
+
+      {stage === 'A' && (
+        <aside className="absolute right-4 bottom-4 z-20 w-[min(260px,78vw)] border border-[#111111] bg-white/95">
+          <div className="border-b border-[#E5E5E5] px-3 py-2">
+            <p className="font-display text-[10px] tracking-[0.14em] text-[#111111]">
+              MATERIAL TEST
+            </p>
+          </div>
+          <div className="flex gap-1 px-3 pt-3">
+            {Object.values(MATERIAL_PRESETS).map((preset) => {
+              const active = materialTest.preset === preset.id
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
+                    setMaterialTest((current) => ({
+                      ...current,
+                      preset: preset.id,
+                      opacity: preset.opacity,
+                      roughness: preset.roughness,
+                      gloss: preset.gloss,
+                      transmission: preset.transmission,
+                    }))
+                  }
+                  className={[
+                    'flex-1 border px-2 py-1.5 font-sans text-[11px]',
+                    active
+                      ? 'border-[#111111] bg-[#111111] text-white'
+                      : 'border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]',
+                  ].join(' ')}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          </div>
+          <div className="space-y-2 px-3 py-3">
+            {[
+              ['opacity', '투명도', 0.15, 1, 0.01],
+              ['roughness', '거칠기', 0, 1, 0.01],
+              ['gloss', '광택', 0, 1, 0.01],
+              ['transmission', '빛 투과', 0, 1, 0.01],
+              ['keyLight', '조명', 0, 4, 0.05],
+              ['exposure', '노출', 0.6, 2.2, 0.05],
+            ].map(([key, label, min, max, step]) => (
+              <label key={key} className="block font-sans text-[11px] text-[#111111]">
+                {label} {Number(materialTest[key]).toFixed(2)}
+                <input
+                  className="mt-1 block w-full"
+                  type="range"
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={materialTest[key]}
+                  onChange={(event) =>
+                    setMaterialTest((current) => ({
+                      ...current,
+                      [key]: Number(event.target.value),
+                    }))
+                  }
+                />
+              </label>
+            ))}
+          </div>
         </aside>
       )}
 
