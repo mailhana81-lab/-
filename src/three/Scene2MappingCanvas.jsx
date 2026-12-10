@@ -779,10 +779,10 @@ export default function Scene2MappingCanvas({
       const height = renderer.domElement.clientHeight || 1
       const speed = controls.rotateSpeed
       if (event.deltaX) {
-        controls.rotateLeft((Math.PI * 2 * event.deltaX * speed) / height)
+        controls.rotateLeft((Math.PI * 2 * -event.deltaX * speed) / height)
       }
       if (event.deltaY) {
-        controls.rotateUp((Math.PI * 2 * event.deltaY * speed) / height)
+        controls.rotateUp((Math.PI * 2 * -event.deltaY * speed) / height)
       }
     }
 
