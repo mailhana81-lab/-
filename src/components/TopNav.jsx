@@ -25,6 +25,15 @@ function IconLayers() {
   )
 }
 
+function IconAvatar() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <circle cx="7" cy="4.5" r="2.25" stroke="currentColor" strokeWidth="1" />
+      <path d="M2.5 12.2C3.2 9.6 4.8 8.4 7 8.4C9.2 8.4 10.8 9.6 11.5 12.2" stroke="currentColor" strokeWidth="1" />
+    </svg>
+  )
+}
+
 function IconMenu() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
@@ -66,6 +75,10 @@ export default function TopNav() {
           <NavLink to="/cabinet" className={linkClass}>
             <IconMenu />
             <span className="hidden sm:inline">Cabinet</span>
+          </NavLink>
+          <NavLink to="/avatar" className={linkClass}>
+            <IconAvatar />
+            <span className="hidden sm:inline">Avatar</span>
           </NavLink>
         </nav>
       </div>
