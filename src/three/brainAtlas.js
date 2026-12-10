@@ -10,16 +10,16 @@ const BRAIN_GLB_URL = new URL(
 const TARGET_SPAN = 2.35
 
 export const BRAIN_GROUPS = [
-  { id: 'Frontal Lobe', color: '#2C2C2C', summary: '운동, 계획, 전두 피질.' },
-  { id: 'Parietal Lobe', color: '#3D5A80', summary: '체감각과 공간 지각.' },
-  { id: 'Temporal Lobe', color: '#6B4C3B', summary: '청각과 기억에 가까운 측두 피질.' },
-  { id: 'Occipital Lobe', color: '#1F6B4A', summary: '시각 피질.' },
-  { id: 'Limbic / Deep', color: '#8C3A4B', summary: '편도체, 해마, 대상회 등 안쪽 구조.' },
-  { id: 'Basal Ganglia', color: '#6A5A2A', summary: '선조체와 창백핵.' },
-  { id: 'Brainstem + Cerebellum', color: '#4E4E4E', summary: '뇌간과 소뇌.' },
-  { id: 'White Matter Tracts', color: '#8A8A86', summary: '뇌량과 백질 경로.' },
-  { id: 'Ventricles', color: '#3D6B8C', summary: '뇌실과 맥락얼기.' },
-  { id: 'Visual Pathway', color: '#5C4D7A', summary: '시교차와 시각로.' },
+  { id: 'Frontal Lobe', ko: '전두엽', color: '#2C2C2C', summary: '운동, 계획, 전두 피질.' },
+  { id: 'Parietal Lobe', ko: '두정엽', color: '#3D5A80', summary: '체감각과 공간 지각.' },
+  { id: 'Temporal Lobe', ko: '측두엽', color: '#6B4C3B', summary: '청각과 기억에 가까운 측두 피질.' },
+  { id: 'Occipital Lobe', ko: '후두엽', color: '#1F6B4A', summary: '시각 피질.' },
+  { id: 'Limbic / Deep', ko: '변연계', color: '#8C3A4B', summary: '편도체, 해마, 대상회 등 안쪽 구조.' },
+  { id: 'Basal Ganglia', ko: '기저핵', color: '#6A5A2A', summary: '선조체와 창백핵.' },
+  { id: 'Brainstem + Cerebellum', ko: '뇌간과 소뇌', color: '#4E4E4E', summary: '뇌간과 소뇌.' },
+  { id: 'White Matter Tracts', ko: '백질 경로', color: '#8A8A86', summary: '뇌량과 백질 경로.' },
+  { id: 'Ventricles', ko: '뇌실', color: '#3D6B8C', summary: '뇌실과 맥락얼기.' },
+  { id: 'Visual Pathway', ko: '시각 경로', color: '#5C4D7A', summary: '시교차와 시각로.' },
 ]
 
 const BASE_COLOR = '#A8A8A8'

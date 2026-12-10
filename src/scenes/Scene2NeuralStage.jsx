@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Scene2MappingCanvas from '../three/Scene2MappingCanvas'
 import { BRAIN_GROUPS, SOFT_JELLY, brainGroupInfo } from '../three/brainAtlas'
-import { assetUrl } from '../utils/assetUrl'
 import { getNeuroRule } from '../utils/getNeuroRule'
 import {
   addSpecimen,
@@ -46,37 +45,54 @@ function SettingsPanel({ title, open, onToggle, children }) {
 
 function RegionCallout({ item, anchor, onClose }) {
   const rule = getNeuroRule(item) || getNeuroRule(anchor?.keywordId)
+  const cardRef = useRef(null)
+  const [lineEnd, setLineEnd] = useState(null)
+  const useLeader = Boolean(anchor?.visible && anchor.type === 'region')
+
+  useLayoutEffect(() => {
+    const node = cardRef.current
+    if (!node) return undefined
+    const measure = () => {
+      const parent = node.offsetParent
+      if (!parent) return
+      const parentRect = parent.getBoundingClientRect()
+      const rect = node.getBoundingClientRect()
+      setLineEnd({
+        x: rect.left - parentRect.left,
+        y: rect.top - parentRect.top + 20,
+      })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [item?.imageId, rule?.label])
+
   if (!item || !rule) return null
 
-  const useLeader = Boolean(anchor?.visible && anchor.type === 'region')
-  const labelX = useLeader
-    ? Math.min(anchor.x + 72, window.innerWidth - 380)
-    : undefined
-  const labelY = useLeader
-    ? Math.max(24, Math.min(anchor.y - 20, window.innerHeight - 420))
-    : undefined
   const elbowX = useLeader ? anchor.x + 36 : 0
   const elbowY = useLeader ? anchor.y - 8 : 0
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30">
-      {useLeader && (
+      {useLeader && lineEnd && (
         <svg className="absolute inset-0 h-full w-full overflow-visible">
           <polyline
             fill="none"
             stroke="#111111"
             strokeWidth="1"
-            points={`${anchor.x},${anchor.y} ${elbowX},${elbowY} ${labelX},${labelY + 14}`}
+            points={`${anchor.x},${anchor.y} ${elbowX},${elbowY} ${lineEnd.x},${lineEnd.y}`}
           />
           <circle cx={anchor.x} cy={anchor.y} r="2.5" fill="#111111" />
         </svg>
       )}
       <div
-        className={[
-          'pointer-events-auto max-h-[min(72vh,560px)] w-[min(360px,88vw)] overflow-y-auto border border-[#111111] bg-white px-4 py-4',
-          useLeader ? 'absolute' : 'absolute top-4 right-4',
-        ].join(' ')}
-        style={useLeader ? { left: labelX, top: labelY } : undefined}
+        ref={cardRef}
+        className="pointer-events-auto absolute bottom-32 left-4 max-h-[min(52vh,440px)] w-[min(360px,calc(100vw-2rem))] overflow-y-auto border border-[#111111] bg-white px-4 py-4 sm:bottom-24"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
@@ -224,7 +240,6 @@ export default function Scene2NeuralStage() {
   const [saveError, setSaveError] = useState(null)
   const [panelsHidden, setPanelsHidden] = useState(false)
   const [openPanels, setOpenPanels] = useState({
-    specimens: false,
     groups: false,
     material: false,
   })
@@ -366,60 +381,6 @@ export default function Scene2NeuralStage() {
       </div>
 
       {stage === 'A' && !panelsHidden && (
-        <div className="pointer-events-none absolute top-36 bottom-32 left-4 z-20 w-[min(300px,calc(50vw-1.25rem))] sm:bottom-24">
-          <div className="pointer-events-auto flex max-h-full flex-col gap-2 overflow-y-auto">
-            <SettingsPanel
-              title="SPECIMEN INDEX"
-              open={openPanels.specimens}
-              onToggle={() => togglePanel('specimens')}
-            >
-              <ul>
-                {selectedItems.map((item, index) => {
-                  const active = activeItemId === item.imageId
-                  const rule = getNeuroRule(item)
-                  return (
-                    <li key={item.imageId}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveItemId((id) =>
-                            id === item.imageId ? null : item.imageId,
-                          )
-                        }
-                        className={[
-                          'flex w-full items-center gap-3 border-b border-[#E5E5E5] px-3 py-2.5 text-left last:border-b-0',
-                          active ? 'bg-[#EDEDED]' : 'bg-white hover:bg-[#FAFAFA]',
-                        ].join(' ')}
-                      >
-                        <span className="font-display w-5 shrink-0 text-[11px] text-[#111111]">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <span className="h-10 w-8 shrink-0 overflow-hidden border border-[#D4D4D4]">
-                          <img
-                            src={assetUrl(item.originalUrl)}
-                            alt=""
-                            className="h-full w-full object-cover grayscale"
-                          />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-sans text-[12px] text-[#111111]">
-                            {item.title}
-                          </span>
-                          <span className="mt-0.5 block font-display text-[10px] tracking-[0.08em] text-[#666666]">
-                            {rule?.brainRegionCode ?? '—'} · {rule?.label}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </SettingsPanel>
-          </div>
-        </div>
-      )}
-
-      {stage === 'A' && !panelsHidden && (
         <div className="pointer-events-none absolute top-16 right-4 bottom-32 z-20 w-[min(280px,calc(50vw-1.25rem))] sm:bottom-24">
           <div className="pointer-events-auto flex max-h-full flex-col gap-2 overflow-y-auto">
             <SettingsPanel
@@ -442,11 +403,17 @@ export default function Scene2NeuralStage() {
                           active ? 'bg-[#111111] text-white' : 'bg-white text-[#111111] hover:bg-[#FAFAFA]',
                         ].join(' ')}
                       >
-                        <span
-                          className="h-2 w-2 shrink-0"
-                          style={{ backgroundColor: group.color }}
-                        />
-                        <span className="font-sans text-[11px]">{group.id}</span>
+                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                          <span className="font-sans text-[12px]">{group.ko}</span>
+                          <span
+                            className={[
+                              'font-sans text-[10px]',
+                              active ? 'text-white/55' : 'text-[#A3A3A3]',
+                            ].join(' ')}
+                          >
+                            {group.id}
+                          </span>
+                        </span>
                       </button>
                     </li>
                   )
@@ -454,8 +421,11 @@ export default function Scene2NeuralStage() {
               </ul>
               {activeGroup && brainGroupInfo(activeGroup) && (
                 <div className="border-t border-[#111111] px-3 py-2">
-                  <p className="font-display text-[11px] tracking-[0.08em] text-[#111111]">
-                    {activeGroup}
+                  <p className="font-sans text-[12px] text-[#111111]">
+                    {brainGroupInfo(activeGroup).ko}
+                    <span className="ml-1.5 font-sans text-[10px] text-[#A3A3A3]">
+                      {activeGroup}
+                    </span>
                   </p>
                   <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#666666]">
                     {brainGroupInfo(activeGroup).count} meshes

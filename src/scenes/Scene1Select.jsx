@@ -399,6 +399,19 @@ export default function Scene1Select() {
               ×
             </button>
 
+            <p
+              className={[
+                'pointer-events-none absolute left-1/2 z-30 w-full max-w-[720px] -translate-x-1/2 px-4 text-center font-sans text-[20px] text-mute transition-opacity duration-300',
+                showKeywords ? 'opacity-100' : 'opacity-0',
+              ].join(' ')}
+              style={{ top: 'calc(73% + 40px)' }}
+            >
+              이 사진을 보고 어떤 생각이 드시나요?
+              {focusedSelection?.keywordLabel
+                ? ` · 현재: ${focusedSelection.keywordLabel}`
+                : ''}
+            </p>
+
             <div
               className={[
                 'absolute inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-8 pt-16 transition-opacity duration-300',
@@ -410,14 +423,6 @@ export default function Scene1Select() {
               }}
             >
               <div className="w-full max-w-[720px]">
-                <div className="mb-3 text-center">
-                  <p className="font-sans text-[13px] text-mute">
-                    이 사진을 보고 어떤 생각이 드시나요?
-                    {focusedSelection?.keywordLabel
-                      ? ` · 현재: ${focusedSelection.keywordLabel}`
-                      : ''}
-                  </p>
-                </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {neuroRules.map((rule) => {
                     const active = focusedSelection?.keywordId === rule.id
