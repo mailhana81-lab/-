@@ -18,17 +18,25 @@ const FACE_PARTS = [
 const BODY_PART = { id: 'Body', label: 'Body', hint: '몸통 표면' }
 const PARTS = [...FACE_PARTS, BODY_PART]
 
-const DEFAULT_TUNING = {
-  scale: 1,
-  x: 0,
-  y: 0,
-  rotation: 0,
-  flip: false,
-  opacity: 1,
+const FACE_SCALE = { min: 0.5, max: 5, step: 0.05, defaultScale: 2.4 }
+const BODY_SCALE = { min: 0.4, max: 2.4, step: 0.01, defaultScale: 1 }
+
+function createTuning(scale) {
+  return {
+    scale,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    flip: false,
+    opacity: 1,
+  }
 }
 
 const INITIAL_TUNING = Object.fromEntries(
-  PARTS.map((item) => [item.id, { ...DEFAULT_TUNING }]),
+  PARTS.map((item) => [
+    item.id,
+    createTuning(item.id === 'Body' ? BODY_SCALE.defaultScale : FACE_SCALE.defaultScale),
+  ]),
 )
 
 function stampTexture(draw) {
@@ -449,6 +457,7 @@ export default function SceneAvatarPrototype() {
   const report = reports.find((item) => item.id === selected)
   const values = tuning[active.id]
   const isBody = active.id === 'Body'
+  const scaleRange = isBody ? BODY_SCALE : FACE_SCALE
   const offsetLimit = isBody ? 1 : 0.04
   const offsetStep = isBody ? 0.01 : 0.001
 
@@ -549,9 +558,9 @@ export default function SceneAvatarPrototype() {
               <input
                 className="mt-1 block w-full"
                 type="range"
-                min="0.4"
-                max="2.4"
-                step="0.01"
+                min={scaleRange.min}
+                max={scaleRange.max}
+                step={scaleRange.step}
                 value={values.scale}
                 onChange={(event) => updateTuning(active.id, 'scale', Number(event.target.value))}
               />
