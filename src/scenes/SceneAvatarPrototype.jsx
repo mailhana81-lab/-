@@ -8,15 +8,27 @@ const AVATAR_GLB_URL = new URL(
   import.meta.url,
 ).href
 
-const ANCHORS = [
-  { id: 'Eye_L', label: 'Eye_L', color: '#2563EB', size: 0.03 },
-  { id: 'Eye_R', label: 'Eye_R', color: '#FF2E2E', size: 0.03 },
-  { id: 'Nose', label: 'Nose', color: '#111111', size: 0.022 },
-  { id: 'Mouth', label: 'Mouth', color: '#7C3AED', size: 0.042 },
+const FACE_PARTS = [
+  { id: 'Eye_L', label: 'Eye_L', hint: '왼쪽 눈', color: '#2563EB', size: 0.03 },
+  { id: 'Eye_R', label: 'Eye_R', hint: '오른쪽 눈', color: '#FF2E2E', size: 0.03 },
+  { id: 'Nose', label: 'Nose', hint: '코', color: '#111111', size: 0.022 },
+  { id: 'Mouth', label: 'Mouth', hint: '입', color: '#7C3AED', size: 0.042 },
 ]
 
+const BODY_PART = { id: 'Body', label: 'Body', hint: '몸통 표면' }
+const PARTS = [...FACE_PARTS, BODY_PART]
+
+const DEFAULT_TUNING = {
+  scale: 1,
+  x: 0,
+  y: 0,
+  rotation: 0,
+  flip: false,
+  opacity: 1,
+}
+
 const INITIAL_TUNING = Object.fromEntries(
-  ANCHORS.map((item) => [item.id, { scale: 1, x: 0, y: 0 }]),
+  PARTS.map((item) => [item.id, { ...DEFAULT_TUNING }]),
 )
 
 function stampTexture(draw) {
@@ -79,6 +91,13 @@ function formatVec(v) {
   return `${v.x.toFixed(3)}, ${v.y.toFixed(3)}, ${v.z.toFixed(3)}`
 }
 
+function prepareTexture(texture, { flipY }) {
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.flipY = flipY
+  texture.needsUpdate = true
+  return texture
+}
+
 export default function SceneAvatarPrototype() {
   const mountRef = useRef(null)
   const piecesRef = useRef({})
@@ -88,7 +107,9 @@ export default function SceneAvatarPrototype() {
   const [status, setStatus] = useState('모델을 불러오는 중')
   const [reports, setReports] = useState([])
   const [showMarkers, setShowMarkers] = useState(true)
+  const [selected, setSelected] = useState('Eye_L')
   const [tuning, setTuning] = useState(INITIAL_TUNING)
+  const [fileNames, setFileNames] = useState({})
 
   useEffect(() => {
     const mount = mountRef.current
@@ -132,13 +153,34 @@ export default function SceneAvatarPrototype() {
     const swingEuler = new THREE.Euler()
     const world = new THREE.Vector3()
 
-    function applyTuning(id) {
+    function applyPiece(id) {
       const piece = piecesRef.current[id]
       const values = tuningRef.current[id]
       if (!piece || !values) return
-      const size = piece.base * values.scale
-      piece.mesh.scale.set(size, size, 1)
+      if (piece.kind === 'surface') {
+        const map = piece.material.map
+        piece.material.opacity = values.opacity
+        piece.material.transparent = values.opacity < 0.999 || piece.hasAlpha
+        piece.material.needsUpdate = true
+        if (!map) return
+        const repeat = 1 / Math.max(values.scale, 0.15)
+        map.wrapS = THREE.RepeatWrapping
+        map.wrapT = THREE.RepeatWrapping
+        map.center.set(0.5, 0.5)
+        map.rotation = THREE.MathUtils.degToRad(values.rotation)
+        map.repeat.set(values.flip ? -repeat : repeat, repeat)
+        map.offset.set(values.x, values.y)
+        map.needsUpdate = true
+        return
+      }
+      const height = piece.base * values.scale
+      const width = height * (piece.aspect || 1) * (values.flip ? -1 : 1)
+      piece.mesh.scale.set(width, height, 1)
       piece.mesh.position.set(values.x, values.y, 0.005)
+      piece.mesh.rotation.z = THREE.MathUtils.degToRad(values.rotation)
+      piece.material.opacity = values.opacity
+      piece.material.transparent = true
+      piece.material.needsUpdate = true
     }
 
     function placeFacingCamera(anchor, object) {
@@ -159,14 +201,10 @@ export default function SceneAvatarPrototype() {
         model.updateMatrixWorld(true)
 
         const found = []
-        ANCHORS.forEach((spec) => {
+        FACE_PARTS.forEach((spec) => {
           const anchor = model.getObjectByName(spec.id)
           if (!anchor) {
-            found.push({
-              id: spec.id,
-              label: spec.label,
-              missing: true,
-            })
+            found.push({ id: spec.id, label: spec.label, missing: true })
             return
           }
 
@@ -183,6 +221,7 @@ export default function SceneAvatarPrototype() {
             transparent: true,
             depthWrite: false,
             side: THREE.DoubleSide,
+            opacity: 1,
           })
           const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material)
           mesh.renderOrder = 2
@@ -190,10 +229,16 @@ export default function SceneAvatarPrototype() {
           placeFacingCamera(anchor, pivot)
           pivot.add(mesh)
 
-          piecesRef.current[spec.id] = { mesh, marker, base: spec.size, material }
-          applyTuning(spec.id)
+          piecesRef.current[spec.id] = {
+            kind: 'decal',
+            mesh,
+            marker,
+            base: spec.size,
+            aspect: 1,
+            material,
+          }
+          applyPiece(spec.id)
 
-          const local = anchor.position
           found.push({
             id: spec.id,
             label: spec.label,
@@ -201,11 +246,26 @@ export default function SceneAvatarPrototype() {
             missing: false,
             parent: anchor.parent?.name || '(none)',
             parentType: anchor.parent?.isBone ? 'Bone' : anchor.parent?.type || '',
-            local: formatVec(local),
-            role: anchor.userData?.attachment_role || spec.id,
+            local: formatVec(anchor.position),
             targetBone: anchor.userData?.target_bone || '',
           })
         })
+
+        const body = model.getObjectByName('SM_Chibi_Body')
+        const bodySource = Array.isArray(body?.material) ? body.material[0] : body?.material
+        if (body && bodySource) {
+          const material = bodySource.clone()
+          body.material = material
+          piecesRef.current.Body = {
+            kind: 'surface',
+            material,
+            hasAlpha: false,
+            baseColor: material.color.clone(),
+            baseMetal: material.metalness,
+            baseRough: material.roughness,
+          }
+          applyPiece('Body')
+        }
 
         head = model.getObjectByName('Head')
         if (head) headRest.copy(head.quaternion)
@@ -228,7 +288,7 @@ export default function SceneAvatarPrototype() {
         setStatus(
           missing.length
             ? `기준점을 찾지 못했습니다: ${missing.join(', ')}`
-            : 'GLB와 얼굴 기준점을 불러왔습니다',
+            : '얼굴 조각과 몸통 표면을 따로 붙일 수 있습니다',
         )
       },
       undefined,
@@ -254,7 +314,7 @@ export default function SceneAvatarPrototype() {
         swing.setFromEuler(swingEuler)
         head.quaternion.copy(headRest).multiply(swing)
       }
-      ANCHORS.forEach((spec) => {
+      FACE_PARTS.forEach((spec) => {
         const anchor = model?.getObjectByName(spec.id)
         const el = worldRefs.current[spec.id]
         if (!anchor || !el) return
@@ -273,6 +333,8 @@ export default function SceneAvatarPrototype() {
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', onResize)
       controls.dispose()
+      const bodyPiece = piecesRef.current.Body
+      bodyPiece?.material?.map?.dispose()
       piecesRef.current = {}
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose()
@@ -297,17 +359,37 @@ export default function SceneAvatarPrototype() {
     tuningRef.current = next
     setTuning(next)
     const piece = piecesRef.current[id]
-    if (!piece) return
-    const size = piece.base * next[id].scale
-    piece.mesh.scale.set(size, size, 1)
-    piece.mesh.position.set(next[id].x, next[id].y, 0.005)
+    const values = next[id]
+    if (!piece || !values) return
+    if (piece.kind === 'surface') {
+      const map = piece.material.map
+      piece.material.opacity = values.opacity
+      piece.material.transparent = values.opacity < 0.999 || piece.hasAlpha
+      piece.material.needsUpdate = true
+      if (!map) return
+      const repeat = 1 / Math.max(values.scale, 0.15)
+      map.center.set(0.5, 0.5)
+      map.rotation = THREE.MathUtils.degToRad(values.rotation)
+      map.repeat.set(values.flip ? -repeat : repeat, repeat)
+      map.offset.set(values.x, values.y)
+      map.needsUpdate = true
+      return
+    }
+    const height = piece.base * values.scale
+    const width = height * (piece.aspect || 1) * (values.flip ? -1 : 1)
+    piece.mesh.scale.set(width, height, 1)
+    piece.mesh.position.set(values.x, values.y, 0.005)
+    piece.mesh.rotation.z = THREE.MathUtils.degToRad(values.rotation)
+    piece.material.opacity = values.opacity
+    piece.material.needsUpdate = true
   }
 
   function toggleMarkers(checked) {
     markersRef.current = checked
     setShowMarkers(checked)
-    Object.values(piecesRef.current).forEach((piece) => {
-      piece.marker.visible = checked
+    FACE_PARTS.forEach((spec) => {
+      const piece = piecesRef.current[spec.id]
+      if (piece?.marker) piece.marker.visible = checked
     })
   }
 
@@ -315,23 +397,69 @@ export default function SceneAvatarPrototype() {
     const piece = piecesRef.current[id]
     if (!piece || !file) return
     const url = URL.createObjectURL(file)
+    const isSurface = piece.kind === 'surface'
     new THREE.TextureLoader().load(url, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace
+      prepareTexture(texture, { flipY: !isSurface })
+      const image = texture.image
+      if (!isSurface && image?.width && image?.height) {
+        piece.aspect = image.width / image.height
+      }
+      if (isSurface) {
+        piece.hasAlpha = file.type === 'image/png' || file.type === 'image/webp'
+        piece.material.color.set(0xffffff)
+        piece.material.metalness = 0
+        piece.material.roughness = 1
+        texture.wrapS = THREE.RepeatWrapping
+        texture.wrapT = THREE.RepeatWrapping
+      }
       const previous = piece.material.map
       piece.material.map = texture
-      piece.material.transparent = true
       piece.material.needsUpdate = true
-      if (previous) previous.dispose()
+      if (previous && previous !== texture) previous.dispose()
       URL.revokeObjectURL(url)
+      setFileNames((current) => ({ ...current, [id]: file.name }))
+      updateTuning(id, 'scale', tuningRef.current[id].scale)
     })
   }
 
+  function clearImage(id) {
+    const piece = piecesRef.current[id]
+    if (!piece) return
+    if (piece.kind === 'surface') {
+      piece.material.map?.dispose()
+      piece.material.map = null
+      piece.material.color.copy(piece.baseColor)
+      piece.material.metalness = piece.baseMetal
+      piece.material.roughness = piece.baseRough
+      piece.hasAlpha = false
+      piece.material.opacity = tuningRef.current[id].opacity
+      piece.material.transparent = tuningRef.current[id].opacity < 0.999
+      piece.material.needsUpdate = true
+    } else {
+      piece.material.map?.dispose()
+      piece.material.map = defaultTexture(id)
+      piece.aspect = 1
+      piece.material.needsUpdate = true
+      updateTuning(id, 'scale', tuningRef.current[id].scale)
+    }
+    setFileNames((current) => ({ ...current, [id]: '' }))
+  }
+
+  const active = PARTS.find((item) => item.id === selected) || FACE_PARTS[0]
+  const report = reports.find((item) => item.id === selected)
+  const values = tuning[active.id]
+  const isBody = active.id === 'Body'
+  const offsetLimit = isBody ? 1 : 0.04
+  const offsetStep = isBody ? 0.01 : 0.001
+
   return (
     <div className="flex h-[calc(100vh-3.5rem)] min-h-[560px] bg-white">
-      <aside className="flex w-[min(360px,40vw)] shrink-0 flex-col overflow-y-auto border-r border-ink bg-white">
+      <div ref={mountRef} className="relative min-w-0 flex-1 bg-white" />
+
+      <aside className="flex w-[min(340px,36vw)] shrink-0 flex-col overflow-y-auto border-l border-ink bg-white">
         <div className="border-b border-[#E5E5E5] px-5 py-5">
           <p className="font-display-sub text-[10px] tracking-[0.16em] text-[#111111] uppercase">
-            Avatar · Prototype
+            Avatar · Image Map
           </p>
           <p className="mt-2 font-sans text-[12px] leading-relaxed text-mute">{status}</p>
           <p className="mt-2 font-sans text-[11px] leading-relaxed text-mute">
@@ -349,76 +477,144 @@ export default function SceneAvatarPrototype() {
             기준점 마커 표시
           </label>
 
-          {reports.map((item) => (
-            <section key={item.id} className="border border-[#E5E5E5] px-3 py-3">
-              <p className="font-display text-[12px] tracking-[0.08em]" style={{ color: item.color }}>
-                {item.label}
+          <div>
+            <p className="font-display-sub text-[10px] tracking-[0.12em] text-[#111111] uppercase">
+              부위
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1">
+              {PARTS.map((part) => (
+                <button
+                  key={part.id}
+                  type="button"
+                  onClick={() => setSelected(part.id)}
+                  className={[
+                    'border px-2 py-2 text-left font-sans text-[12px] transition-colors',
+                    selected === part.id
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-[#E5E5E5] bg-white text-ink hover:border-ink',
+                  ].join(' ')}
+                >
+                  <span className="block font-display text-[11px] tracking-[0.06em]">{part.label}</span>
+                  <span className={selected === part.id ? 'text-white/75' : 'text-mute'}>
+                    {part.hint}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <section className="border border-[#E5E5E5] px-3 py-3">
+            <p className="font-sans text-[12px] text-[#111111]">
+              {isBody
+                ? '몸통 메시에 입히는 표면 텍스처입니다.'
+                : '얼굴 기준점에 붙는 이미지 조각입니다.'}
+            </p>
+            {report && !report.missing && (
+              <p className="mt-2 font-sans text-[11px] leading-relaxed text-mute">
+                부모 {report.parent}
+                {report.parentType ? ` · ${report.parentType}` : ''}
+                {report.targetBone ? ` · target ${report.targetBone}` : ''}
+                <br />
+                로컬 {report.local}
+                <br />
+                월드 <span ref={(node) => { worldRefs.current[report.id] = node }}>—</span>
               </p>
-              {item.missing ? (
-                <p className="mt-1 font-sans text-[11px] text-mute">노드 없음</p>
-              ) : (
-                <>
-                  <p className="mt-2 font-sans text-[11px] leading-relaxed text-[#111111]">
-                    부모 {item.parent}
-                    {item.parentType ? ` · ${item.parentType}` : ''}
-                    {item.targetBone ? ` · target ${item.targetBone}` : ''}
-                  </p>
-                  <p className="mt-1 font-sans text-[11px] text-mute">로컬 {item.local}</p>
-                  <p className="mt-1 font-sans text-[11px] text-mute">
-                    월드 <span ref={(node) => { worldRefs.current[item.id] = node }}>—</span>
-                  </p>
-                  <label className="mt-3 block font-sans text-[11px] text-[#111111]">
-                    크기 {tuning[item.id].scale.toFixed(2)}
-                    <input
-                      className="mt-1 block w-full"
-                      type="range"
-                      min="0.4"
-                      max="2.4"
-                      step="0.01"
-                      value={tuning[item.id].scale}
-                      onChange={(event) => updateTuning(item.id, 'scale', Number(event.target.value))}
-                    />
-                  </label>
-                  <label className="mt-2 block font-sans text-[11px] text-[#111111]">
-                    가로 {tuning[item.id].x.toFixed(3)}
-                    <input
-                      className="mt-1 block w-full"
-                      type="range"
-                      min="-0.04"
-                      max="0.04"
-                      step="0.001"
-                      value={tuning[item.id].x}
-                      onChange={(event) => updateTuning(item.id, 'x', Number(event.target.value))}
-                    />
-                  </label>
-                  <label className="mt-2 block font-sans text-[11px] text-[#111111]">
-                    세로 {tuning[item.id].y.toFixed(3)}
-                    <input
-                      className="mt-1 block w-full"
-                      type="range"
-                      min="-0.04"
-                      max="0.04"
-                      step="0.001"
-                      value={tuning[item.id].y}
-                      onChange={(event) => updateTuning(item.id, 'y', Number(event.target.value))}
-                    />
-                  </label>
-                  <label className="mt-3 block font-sans text-[11px] text-[#111111]">
-                    PNG 바꾸기
-                    <input
-                      className="mt-1 block w-full text-[11px]"
-                      type="file"
-                      accept="image/png,image/webp,image/jpeg"
-                      onChange={(event) => replaceImage(item.id, event.target.files?.[0])}
-                    />
-                  </label>
-                </>
-              )}
-            </section>
-          ))}
+            )}
+            {report?.missing && (
+              <p className="mt-2 font-sans text-[11px] text-mute">기준점 노드가 없습니다.</p>
+            )}
+
+            <label className="mt-3 block font-sans text-[11px] text-[#111111]">
+              이미지 업로드
+              <input
+                className="mt-1 block w-full text-[11px]"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(event) => replaceImage(active.id, event.target.files?.[0])}
+              />
+            </label>
+            <p className="mt-1 font-sans text-[11px] text-mute">
+              {fileNames[active.id] || (isBody ? '아직 올린 몸통 이미지가 없습니다.' : '임시 이미지 사용 중')}
+            </p>
+            <button
+              type="button"
+              onClick={() => clearImage(active.id)}
+              className="mt-2 border border-[#E5E5E5] px-2 py-1.5 font-sans text-[11px] hover:border-ink"
+            >
+              {isBody ? '몸통 이미지 제거' : '임시 이미지로 되돌리기'}
+            </button>
+
+            <label className="mt-4 block font-sans text-[11px] text-[#111111]">
+              크기 {values.scale.toFixed(2)}
+              <input
+                className="mt-1 block w-full"
+                type="range"
+                min="0.4"
+                max="2.4"
+                step="0.01"
+                value={values.scale}
+                onChange={(event) => updateTuning(active.id, 'scale', Number(event.target.value))}
+              />
+            </label>
+            <label className="mt-2 block font-sans text-[11px] text-[#111111]">
+              X {values.x.toFixed(3)}
+              <input
+                className="mt-1 block w-full"
+                type="range"
+                min={-offsetLimit}
+                max={offsetLimit}
+                step={offsetStep}
+                value={values.x}
+                onChange={(event) => updateTuning(active.id, 'x', Number(event.target.value))}
+              />
+            </label>
+            <label className="mt-2 block font-sans text-[11px] text-[#111111]">
+              Y {values.y.toFixed(3)}
+              <input
+                className="mt-1 block w-full"
+                type="range"
+                min={-offsetLimit}
+                max={offsetLimit}
+                step={offsetStep}
+                value={values.y}
+                onChange={(event) => updateTuning(active.id, 'y', Number(event.target.value))}
+              />
+            </label>
+            <label className="mt-2 block font-sans text-[11px] text-[#111111]">
+              회전 {values.rotation.toFixed(0)}°
+              <input
+                className="mt-1 block w-full"
+                type="range"
+                min="-180"
+                max="180"
+                step="1"
+                value={values.rotation}
+                onChange={(event) => updateTuning(active.id, 'rotation', Number(event.target.value))}
+              />
+            </label>
+            <label className="mt-3 flex items-center gap-2 font-sans text-[11px] text-[#111111]">
+              <input
+                type="checkbox"
+                checked={values.flip}
+                onChange={(event) => updateTuning(active.id, 'flip', event.target.checked)}
+              />
+              좌우 반전
+            </label>
+            <label className="mt-3 block font-sans text-[11px] text-[#111111]">
+              불투명도 {values.opacity.toFixed(2)}
+              <input
+                className="mt-1 block w-full"
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={values.opacity}
+                onChange={(event) => updateTuning(active.id, 'opacity', Number(event.target.value))}
+              />
+            </label>
+          </section>
         </div>
       </aside>
-      <div ref={mountRef} className="relative min-w-0 flex-1 bg-white" />
     </div>
   )
 }
