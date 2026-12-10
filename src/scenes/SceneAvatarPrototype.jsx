@@ -15,8 +15,10 @@ const FACE_PARTS = [
   { id: 'Mouth', label: 'Mouth', hint: '입', color: '#7C3AED', size: 0.042 },
 ]
 
+const HEAD_PART = { id: 'Head', label: 'Head', hint: '머리 표면' }
 const BODY_PART = { id: 'Body', label: 'Body', hint: '몸통 표면' }
-const PARTS = [...FACE_PARTS, BODY_PART]
+const PARTS = [...FACE_PARTS, HEAD_PART, BODY_PART]
+const HEAD_BONES = new Set(['Head', 'HeadTop_End'])
 
 const FACE_SCALE = { min: 0.5, max: 8, step: 0.05, defaultScale: 4 }
 const BODY_SCALE = { min: 0.4, max: 2.4, step: 0.01, defaultScale: 1 }
@@ -32,12 +34,77 @@ function createTuning(scale) {
   }
 }
 
+function initialScale(id) {
+  if (id === 'Head' || id === 'Body') return BODY_SCALE.defaultScale
+  if (id === 'Nose') return 3
+  return FACE_SCALE.defaultScale
+}
+
 const INITIAL_TUNING = Object.fromEntries(
-  PARTS.map((item) => [
-    item.id,
-    createTuning(item.id === 'Body' ? BODY_SCALE.defaultScale : FACE_SCALE.defaultScale),
-  ]),
+  PARTS.map((item) => [item.id, createTuning(initialScale(item.id))]),
 )
+
+function dominantJoint(skinIndex, skinWeight, vertex) {
+  let bestWeight = -1
+  let bestJoint = 0
+  const read = ['getX', 'getY', 'getZ', 'getW']
+  for (const get of read) {
+    const weight = skinWeight[get](vertex)
+    if (weight > bestWeight) {
+      bestWeight = weight
+      bestJoint = Math.round(skinIndex[get](vertex))
+    }
+  }
+  return bestJoint
+}
+
+function splitHeadAndBody(mesh) {
+  const geometry = mesh.geometry
+  const skinIndex = geometry.getAttribute('skinIndex')
+  const skinWeight = geometry.getAttribute('skinWeight')
+  if (!mesh.isSkinnedMesh || !skinIndex || !skinWeight || !mesh.skeleton) return null
+
+  const boneNames = mesh.skeleton.bones.map((bone) => bone.name)
+  const index = geometry.getIndex()
+  const vertexCount = geometry.getAttribute('position').count
+  const triangleCount = index ? index.count : vertexCount
+  const headIds = []
+  const bodyIds = []
+
+  for (let i = 0; i < triangleCount; i += 3) {
+    const ids = [0, 1, 2].map((offset) => (index ? index.getX(i + offset) : i + offset))
+    const headVotes = ids.filter((id) => HEAD_BONES.has(boneNames[dominantJoint(skinIndex, skinWeight, id)])).length
+    ;(headVotes >= 2 ? headIds : bodyIds).push(...ids)
+  }
+  if (!headIds.length || !bodyIds.length) return null
+
+  const sourceMaterial = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+
+  function makePart(name, ids) {
+    const next = new THREE.BufferGeometry()
+    for (const attributeName of Object.keys(geometry.attributes)) {
+      next.setAttribute(attributeName, geometry.attributes[attributeName].clone())
+    }
+    next.setIndex(ids)
+    const material = sourceMaterial.clone()
+    const part = new THREE.SkinnedMesh(next, material)
+    part.name = name
+    part.frustumCulled = false
+    part.position.copy(mesh.position)
+    part.quaternion.copy(mesh.quaternion)
+    part.scale.copy(mesh.scale)
+    mesh.parent.add(part)
+    part.bind(mesh.skeleton, mesh.bindMatrix)
+    return part
+  }
+
+  const headMesh = makePart('SM_Chibi_HeadSurface', headIds)
+  const bodyMesh = makePart('SM_Chibi_BodySurface', bodyIds)
+  mesh.removeFromParent()
+  geometry.dispose()
+  sourceMaterial.dispose()
+  return { headMesh, bodyMesh }
+}
 
 function stampTexture(draw) {
   const canvas = document.createElement('canvas')
@@ -260,19 +327,25 @@ export default function SceneAvatarPrototype() {
         })
 
         const body = model.getObjectByName('SM_Chibi_Body')
-        const bodySource = Array.isArray(body?.material) ? body.material[0] : body?.material
-        if (body && bodySource) {
-          const material = bodySource.clone()
-          body.material = material
-          piecesRef.current.Body = {
-            kind: 'surface',
-            material,
-            hasAlpha: false,
-            baseColor: material.color.clone(),
-            baseMetal: material.metalness,
-            baseRough: material.roughness,
+        const split = body ? splitHeadAndBody(body) : null
+        let surfaceNote = '머리와 몸통을 나누지 못했습니다.'
+        if (split) {
+          for (const [id, skinned] of [
+            ['Head', split.headMesh],
+            ['Body', split.bodyMesh],
+          ]) {
+            const material = skinned.material
+            piecesRef.current[id] = {
+              kind: 'surface',
+              material,
+              hasAlpha: false,
+              baseColor: material.color.clone(),
+              baseMetal: material.metalness,
+              baseRough: material.roughness,
+            }
+            applyPiece(id)
           }
-          applyPiece('Body')
+          surfaceNote = '머리와 몸통은 서로 다른 재질입니다.'
         }
 
         head = model.getObjectByName('Head')
@@ -296,7 +369,7 @@ export default function SceneAvatarPrototype() {
         setStatus(
           missing.length
             ? `기준점을 찾지 못했습니다: ${missing.join(', ')}`
-            : '얼굴 조각과 몸통 표면을 따로 붙일 수 있습니다',
+            : surfaceNote,
         )
       },
       undefined,
@@ -456,10 +529,10 @@ export default function SceneAvatarPrototype() {
   const active = PARTS.find((item) => item.id === selected) || FACE_PARTS[0]
   const report = reports.find((item) => item.id === selected)
   const values = tuning[active.id]
-  const isBody = active.id === 'Body'
-  const scaleRange = isBody ? BODY_SCALE : FACE_SCALE
-  const offsetLimit = isBody ? 1 : 0.04
-  const offsetStep = isBody ? 0.01 : 0.001
+  const isSurface = active.id === 'Head' || active.id === 'Body'
+  const scaleRange = isSurface ? BODY_SCALE : FACE_SCALE
+  const offsetLimit = isSurface ? 1 : 0.04
+  const offsetStep = isSurface ? 0.01 : 0.001
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] min-h-[560px] bg-white">
@@ -514,9 +587,11 @@ export default function SceneAvatarPrototype() {
 
           <section className="border border-[#E5E5E5] px-3 py-3">
             <p className="font-sans text-[12px] text-[#111111]">
-              {isBody
-                ? '몸통 메시에 입히는 표면 텍스처입니다.'
-                : '얼굴 기준점에 붙는 이미지 조각입니다.'}
+              {active.id === 'Head'
+                ? '머리 메시에만 입히는 표면 텍스처입니다.'
+                : active.id === 'Body'
+                  ? '몸통 메시에만 입히는 표면 텍스처입니다.'
+                  : '얼굴 기준점에 붙는 이미지 조각입니다.'}
             </p>
             {report && !report.missing && (
               <p className="mt-2 font-sans text-[11px] leading-relaxed text-mute">
@@ -543,14 +618,14 @@ export default function SceneAvatarPrototype() {
               />
             </label>
             <p className="mt-1 font-sans text-[11px] text-mute">
-              {fileNames[active.id] || (isBody ? '아직 올린 몸통 이미지가 없습니다.' : '임시 이미지 사용 중')}
+              {fileNames[active.id] || (isSurface ? '아직 올린 이미지가 없습니다.' : '임시 이미지 사용 중')}
             </p>
             <button
               type="button"
               onClick={() => clearImage(active.id)}
               className="mt-2 border border-[#E5E5E5] px-2 py-1.5 font-sans text-[11px] hover:border-ink"
             >
-              {isBody ? '몸통 이미지 제거' : '임시 이미지로 되돌리기'}
+              {isSurface ? '표면 이미지 제거' : '임시 이미지로 되돌리기'}
             </button>
 
             <label className="mt-4 block font-sans text-[11px] text-[#111111]">
