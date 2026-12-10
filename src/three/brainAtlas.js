@@ -22,7 +22,10 @@ export const BRAIN_GROUPS = [
   { id: 'Visual Pathway', color: '#5C4D7A', summary: '시교차와 시각로.' },
 ]
 
-const BASE_COLOR = '#777777'
+const BASE_COLOR = '#A8A8A8'
+const DIM_SURFACE_OPACITY = 0.07
+const IDLE_POINT_OPACITY = 0.92
+const IDLE_WIRE_OPACITY = 0.38
 const SELECT_COLOR = '#E53935'
 
 export const MATERIAL_PRESETS = {
@@ -152,14 +155,14 @@ export function createBrainAtlas() {
     size: surface.pointSize,
     sizeAttenuation: true,
     transparent: true,
-    opacity: 0.92,
+    opacity: IDLE_POINT_OPACITY,
     depthWrite: true,
   })
   const wireMaterial = new THREE.MeshBasicMaterial({
     color: BASE_COLOR,
     wireframe: true,
     transparent: true,
-    opacity: 0.38,
+    opacity: IDLE_WIRE_OPACITY,
     depthWrite: true,
   })
 
@@ -182,6 +185,7 @@ export function createBrainAtlas() {
           depthWrite: true,
           colorWrite: true,
         })
+        mesh.renderOrder = 3
         return
       }
       showSurface(mesh, surface.mode)
@@ -261,6 +265,13 @@ export function createBrainAtlas() {
 
   function selectGroup(name) {
     selected = name && byGroup.has(name) ? name : null
+    const dimmed = Boolean(selected)
+    pointMaterial.opacity = dimmed ? DIM_SURFACE_OPACITY : IDLE_POINT_OPACITY
+    pointMaterial.depthWrite = !dimmed
+    pointMaterial.needsUpdate = true
+    wireMaterial.opacity = dimmed ? DIM_SURFACE_OPACITY : IDLE_WIRE_OPACITY
+    wireMaterial.depthWrite = !dimmed
+    wireMaterial.needsUpdate = true
     if (!selected) {
       for (const groupName of byGroup.keys()) styleGroup(groupName, 'idle')
       return null
