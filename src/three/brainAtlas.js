@@ -24,8 +24,6 @@ export const BRAIN_GROUPS = [
 
 const BASE_COLOR = '#A8A8A8'
 const DIM_SURFACE_OPACITY = 0.07
-const IDLE_POINT_OPACITY = 0.92
-const IDLE_WIRE_OPACITY = 0.38
 const SELECT_COLOR = '#E53935'
 
 export const MATERIAL_PRESETS = {
@@ -101,39 +99,6 @@ function paintMesh(mesh, { color, opacity, transmission, emissive, emissiveInten
   mesh.renderOrder = depthWrite ? 2 : 1
 }
 
-function shuffledPointGeometry(geometry) {
-  const source = geometry.getAttribute('position')
-  if (!source) return null
-  const count = source.count
-  const order = new Uint32Array(count)
-  for (let index = 0; index < count; index += 1) order[index] = index
-  let seed = (count * 17 + 1) % 2147483647
-  for (let index = count - 1; index > 0; index -= 1) {
-    seed = (seed * 16807) % 2147483647
-    const swap = seed % (index + 1)
-    const current = order[index]
-    order[index] = order[swap]
-    order[swap] = current
-  }
-  const positions = new Float32Array(count * 3)
-  for (let index = 0; index < count; index += 1) {
-    const vertex = order[index]
-    positions[index * 3] = source.getX(vertex)
-    positions[index * 3 + 1] = source.getY(vertex)
-    positions[index * 3 + 2] = source.getZ(vertex)
-  }
-  const points = new THREE.BufferGeometry()
-  points.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  points.computeBoundingSphere()
-  return points
-}
-
-function copyLocalTransform(from, to) {
-  to.position.copy(from.position)
-  to.quaternion.copy(from.quaternion)
-  to.scale.copy(from.scale)
-}
-
 export function createBrainAtlas() {
   const root = new THREE.Group()
   root.name = 'brainAtlas'
@@ -149,33 +114,10 @@ export function createBrainAtlas() {
     gloss: MATERIAL_PRESETS.jelly.gloss,
     transmission: MATERIAL_PRESETS.jelly.transmission,
   }
-  let surface = { mode: 'points', pointSize: 0.07, density: 0.5 }
-  const pointMaterial = new THREE.PointsMaterial({
-    color: BASE_COLOR,
-    size: surface.pointSize,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: IDLE_POINT_OPACITY,
-    depthWrite: true,
-  })
-  const wireMaterial = new THREE.MeshBasicMaterial({
-    color: BASE_COLOR,
-    wireframe: true,
-    transparent: true,
-    opacity: IDLE_WIRE_OPACITY,
-    depthWrite: true,
-  })
-
-  function showSurface(mesh, mode) {
-    if (mesh.userData.points) mesh.userData.points.visible = mode === 'points'
-    if (mesh.userData.wire) mesh.userData.wire.visible = mode === 'wire'
-  }
-
   function styleGroup(name, mode) {
     const meshes = byGroup.get(name) || []
     meshes.forEach((mesh) => {
       if (mode === 'selected') {
-        showSurface(mesh, null)
         paintMesh(mesh, {
           color: SELECT_COLOR,
           opacity: look.opacity,
@@ -188,15 +130,14 @@ export function createBrainAtlas() {
         mesh.renderOrder = 3
         return
       }
-      showSurface(mesh, surface.mode)
       paintMesh(mesh, {
         color: BASE_COLOR,
-        opacity: 0,
-        transmission: 0,
+        opacity: mode === 'dim' ? DIM_SURFACE_OPACITY : look.opacity,
+        transmission: look.transmission,
         emissive: '#000000',
         emissiveIntensity: 0,
         depthWrite: false,
-        colorWrite: false,
+        colorWrite: true,
       })
     })
   }
@@ -243,35 +184,8 @@ export function createBrainAtlas() {
     return pickMeshes.length
   }
 
-  function applySurface(settings) {
-    if (!settings) return 0
-    surface = {
-      mode: settings.mode === 'wire' ? 'wire' : 'points',
-      pointSize: settings.pointSize,
-      density: settings.density,
-    }
-    pointMaterial.size = surface.pointSize
-    pointMaterial.needsUpdate = true
-    pickMeshes.forEach((mesh) => {
-      const points = mesh.userData.points
-      const position = points?.geometry?.getAttribute('position')
-      if (!position) return
-      const shown = Math.max(1, Math.round(position.count * surface.density))
-      points.geometry.setDrawRange(0, Math.min(position.count, shown))
-    })
-    selectGroup(selected)
-    return pickMeshes.length
-  }
-
   function selectGroup(name) {
     selected = name && byGroup.has(name) ? name : null
-    const dimmed = Boolean(selected)
-    pointMaterial.opacity = dimmed ? DIM_SURFACE_OPACITY : IDLE_POINT_OPACITY
-    pointMaterial.depthWrite = !dimmed
-    pointMaterial.needsUpdate = true
-    wireMaterial.opacity = dimmed ? DIM_SURFACE_OPACITY : IDLE_WIRE_OPACITY
-    wireMaterial.depthWrite = !dimmed
-    wireMaterial.needsUpdate = true
     if (!selected) {
       for (const groupName of byGroup.keys()) styleGroup(groupName, 'idle')
       return null
@@ -321,26 +235,6 @@ export function createBrainAtlas() {
           object.userData.regionId = regionId
           byId.set(regionId, object)
           pickMeshes.push(object)
-
-          const pointGeometry = shuffledPointGeometry(object.geometry)
-          if (pointGeometry) {
-            const points = new THREE.Points(pointGeometry, pointMaterial)
-            copyLocalTransform(object, points)
-            points.renderOrder = 1
-            points.raycast = () => {}
-            object.parent.add(points)
-            object.userData.points = points
-            const shown = Math.max(1, Math.round(pointGeometry.getAttribute('position').count * surface.density))
-            pointGeometry.setDrawRange(0, shown)
-          }
-
-          const wire = new THREE.Mesh(object.geometry, wireMaterial)
-          copyLocalTransform(object, wire)
-          wire.renderOrder = 1
-          wire.visible = false
-          wire.raycast = () => {}
-          object.parent.add(wire)
-          object.userData.wire = wire
         })
 
         for (const group of BRAIN_GROUPS) {
@@ -378,7 +272,6 @@ export function createBrainAtlas() {
     ready,
     selectGroup,
     applyLook,
-    applySurface,
     setActiveRegion,
     resetRegions() {
       return selectGroup(null)

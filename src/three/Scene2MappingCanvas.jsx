@@ -90,7 +90,6 @@ export default function Scene2MappingCanvas({
   onSelectGroup,
   activeGroup = null,
   materialTest = null,
-  surfaceTest = null,
   onAnchorScreen,
   captureApiRef = null,
 }) {
@@ -104,7 +103,6 @@ export default function Scene2MappingCanvas({
   const onGroupRef = useRef(onSelectGroup)
   const groupRef = useRef(activeGroup)
   const materialRef = useRef(materialTest)
-  const surfaceRef = useRef(surfaceTest)
   const onAnchorRef = useRef(onAnchorScreen)
 
   stageRef.current = stage
@@ -116,7 +114,6 @@ export default function Scene2MappingCanvas({
   onGroupRef.current = onSelectGroup
   groupRef.current = activeGroup
   materialRef.current = materialTest
-  surfaceRef.current = surfaceTest
   onAnchorRef.current = onAnchorScreen
 
   useEffect(() => {
@@ -134,7 +131,6 @@ export default function Scene2MappingCanvas({
     let lastSlide = null
     let lastGroup = groupRef.current
     let lastLook = ''
-    let lastSurface = ''
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(WHITE)
@@ -882,14 +878,6 @@ export default function Scene2MappingCanvas({
           keyLight.intensity = look.keyLight
           renderer.toneMappingExposure = look.exposure
           if (meshCount > 0) lastLook = lookKey
-        }
-      }
-      const surface = surfaceRef.current
-      if (surface) {
-        const surfaceKey = [surface.mode, surface.pointSize, surface.density].join('|')
-        if (surfaceKey !== lastSurface) {
-          const meshCount = brain.applySurface(surface)
-          if (meshCount > 0) lastSurface = surfaceKey
         }
       }
       if (st === 'C' && slideId !== lastSlide) lastSlide = slideId
