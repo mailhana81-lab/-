@@ -18,7 +18,7 @@ const FACE_PARTS = [
 const BODY_PART = { id: 'Body', label: 'Body', hint: '몸통 표면' }
 const PARTS = [...FACE_PARTS, BODY_PART]
 
-const FACE_SCALE = { min: 0.5, max: 5, step: 0.05, defaultScale: 2.4 }
+const FACE_SCALE = { min: 0.5, max: 8, step: 0.05, defaultScale: 4 }
 const BODY_SCALE = { min: 0.4, max: 2.4, step: 0.01, defaultScale: 1 }
 
 function createTuning(scale) {
