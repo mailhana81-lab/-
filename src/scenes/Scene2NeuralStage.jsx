@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Scene2MappingCanvas from '../three/Scene2MappingCanvas'
+import { BRAIN_GROUPS, brainGroupInfo } from '../three/brainAtlas'
 import { assetUrl } from '../utils/assetUrl'
 import { getNeuroRule } from '../utils/getNeuroRule'
 import {
@@ -169,6 +170,7 @@ export default function Scene2NeuralStage() {
 
   const [stage, setStage] = useState('A')
   const [activeItemId, setActiveItemId] = useState(null)
+  const [activeGroup, setActiveGroup] = useState(null)
   const [activeSlideId, setActiveSlideId] = useState(null)
   const [anchor, setAnchor] = useState(null)
   const [layoutSeed, setLayoutSeed] = useState(1)
@@ -282,6 +284,8 @@ export default function Scene2NeuralStage() {
         activeSlideId={activeSlideId}
         onSelectImage={setActiveItemId}
         onSelectSlide={setActiveSlideId}
+        onSelectGroup={setActiveGroup}
+        activeGroup={activeGroup}
         onAnchorScreen={setAnchor}
         captureApiRef={captureApiRef}
       />
@@ -343,6 +347,53 @@ export default function Scene2NeuralStage() {
               )
             })}
           </ul>
+        </aside>
+      )}
+
+      {stage === 'A' && (
+        <aside className="absolute top-16 right-4 z-20 w-[min(240px,70vw)] border border-[#111111] bg-white/95">
+          <div className="border-b border-[#E5E5E5] px-3 py-2">
+            <p className="font-display text-[10px] tracking-[0.14em] text-[#111111]">
+              BRAIN GROUPS
+            </p>
+          </div>
+          <ul>
+            {BRAIN_GROUPS.map((group) => {
+              const active = activeGroup === group.id
+              return (
+                <li key={group.id}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveGroup((current) => (current === group.id ? null : group.id))
+                    }
+                    className={[
+                      'flex w-full items-center gap-2 border-b border-[#E5E5E5] px-3 py-1.5 text-left last:border-b-0',
+                      active ? 'bg-[#111111] text-white' : 'bg-white text-[#111111] hover:bg-[#FAFAFA]',
+                    ].join(' ')}
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0"
+                      style={{ backgroundColor: group.color }}
+                    />
+                    <span className="font-sans text-[11px]">{group.id}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {activeGroup && brainGroupInfo(activeGroup) && (
+            <div className="border-t border-[#111111] px-3 py-2">
+              <p className="font-display text-[11px] tracking-[0.08em] text-[#111111]">
+                {activeGroup}
+              </p>
+              <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#666666]">
+                {brainGroupInfo(activeGroup).count} meshes
+                <br />
+                {brainGroupInfo(activeGroup).summary}
+              </p>
+            </div>
+          )}
         </aside>
       )}
 

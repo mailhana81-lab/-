@@ -9,7 +9,8 @@ import {
 } from '../shaders/montageShader'
 import { assetUrl } from '../utils/assetUrl'
 import { getNeuroRule } from '../utils/getNeuroRule'
-import { REGION_CAMERA, buildAnatomicalBrain } from './brainGeometry'
+import { REGION_CAMERA } from './brainGeometry'
+import { createBrainAtlas } from './brainAtlas'
 import { trimTransparentPng } from '../utils/trimTransparentPng'
 import {
   DISSECT_PLATE_SIZE,
@@ -74,7 +75,7 @@ function placeOrbitCards(count) {
 
 /**
  * Scene 2 unified canvas — Stage A mapping / B montage / C dissect.
- * Brain stays in `brainRoot` for future .glb swap.
+ * The atlas GLB lives in `brainRoot`. The procedural brain file is kept for restore.
  * Stage C: every layer mesh is an independent slide on unique Z.
  */
 export default function Scene2MappingCanvas({
@@ -85,6 +86,8 @@ export default function Scene2MappingCanvas({
   activeSlideId = null,
   onSelectImage,
   onSelectSlide,
+  onSelectGroup,
+  activeGroup = null,
   onAnchorScreen,
   captureApiRef = null,
 }) {
@@ -95,6 +98,8 @@ export default function Scene2MappingCanvas({
   const seedRef = useRef(layoutSeed)
   const onSelectRef = useRef(onSelectImage)
   const onSlideRef = useRef(onSelectSlide)
+  const onGroupRef = useRef(onSelectGroup)
+  const groupRef = useRef(activeGroup)
   const onAnchorRef = useRef(onAnchorScreen)
 
   stageRef.current = stage
@@ -103,6 +108,8 @@ export default function Scene2MappingCanvas({
   seedRef.current = layoutSeed
   onSelectRef.current = onSelectImage
   onSlideRef.current = onSelectSlide
+  onGroupRef.current = onSelectGroup
+  groupRef.current = activeGroup
   onAnchorRef.current = onAnchorScreen
 
   useEffect(() => {
@@ -118,6 +125,7 @@ export default function Scene2MappingCanvas({
     let lastSeed = layoutSeed
     let lastActive = null
     let lastSlide = null
+    let lastGroup = groupRef.current
 
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(WHITE)
@@ -156,7 +164,7 @@ export default function Scene2MappingCanvas({
     const brainRoot = new THREE.Group()
     brainRoot.name = 'brainRoot'
     scene.add(brainRoot)
-    const brain = buildAnatomicalBrain()
+    const brain = createBrainAtlas()
     brain.root.position.set(0, 0.15, 0)
     brainRoot.add(brain.root)
 
@@ -550,7 +558,9 @@ export default function Scene2MappingCanvas({
       if (stNow === 'B' || stNow === 'C') applyStageCameras(stNow)
     }
 
-    buildStageA()
+    brain.ready.then(() => {
+      if (!disposed) buildStageA()
+    }).catch(() => {})
     buildMontage(layoutSeed)
 
     function setPointer(event) {
@@ -596,6 +606,7 @@ export default function Scene2MappingCanvas({
         desiredCamPos.copy(camA.position)
         desiredTarget.copy(camA.target)
         brain.resetRegions()
+        onGroupRef.current?.(null)
         return
       }
       const card = photoCards.find((c) => c.item.imageId === imageId)
@@ -605,7 +616,8 @@ export default function Scene2MappingCanvas({
       desiredTarget.copy(view.target)
       cameraLocked = true
       controls.autoRotate = false
-      brain.setActiveRegion(code)
+      const groupName = brain.setActiveRegion(code)
+      onGroupRef.current?.(groupName)
     }
 
     function applySlideLayouts(st) {
@@ -640,7 +652,7 @@ export default function Scene2MappingCanvas({
       }
       const st = stageRef.current
       if (st === 'A') {
-        const hit = pickFrom(pickMeshesA, event)
+        const hit = pickFrom(pickMeshesA, event) || pickFrom(brain.pickMeshes, event)
         renderer.domElement.style.cursor = hit ? 'pointer' : 'grab'
       } else if (st === 'C') {
         const hit = pickFrom(pickMeshesC, event)
@@ -656,8 +668,16 @@ export default function Scene2MappingCanvas({
         const st = stageRef.current
         if (st === 'A') {
           const hit = pickFrom(pickMeshesA, event)
-          const id = hit?.userData?.imageId ?? null
-          onSelectRef.current?.(activeRef.current === id ? null : id)
+          if (hit) {
+            const id = hit.userData?.imageId ?? null
+            onSelectRef.current?.(activeRef.current === id ? null : id)
+          } else {
+            const regionHit = pickFrom(brain.pickMeshes, event)
+            const groupName = regionHit?.userData?.anatomicalGroup || null
+            onGroupRef.current?.(
+              groupName && groupRef.current === groupName ? null : groupName,
+            )
+          }
         } else if (st === 'C') {
           const hit = pickFrom(pickMeshesC, event)
           const id = hit?.userData?.slideId ?? null
@@ -815,6 +835,11 @@ export default function Scene2MappingCanvas({
       if (st === 'A' && activeId !== lastActive) {
         applyFocusForItem(activeId)
         lastActive = activeId
+        lastGroup = groupRef.current
+      }
+      if (groupRef.current !== lastGroup) {
+        brain.selectGroup(groupRef.current)
+        lastGroup = groupRef.current
       }
       if (st === 'C' && slideId !== lastSlide) lastSlide = slideId
 
