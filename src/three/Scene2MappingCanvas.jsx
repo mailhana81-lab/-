@@ -152,7 +152,7 @@ export default function Scene2MappingCanvas({
     renderer.setSize(mount.clientWidth, mount.clientHeight)
     renderer.setClearColor(WHITE, 1)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 0.9
+    renderer.toneMappingExposure = 0.85
     mount.appendChild(renderer.domElement)
     const pmrem = new THREE.PMREMGenerator(renderer)
     const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -172,7 +172,7 @@ export default function Scene2MappingCanvas({
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.42))
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d9d9, 0.75))
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4)
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25)
     keyLight.position.set(3.2, 4.4, 2.8)
     scene.add(keyLight)
     const fillLight = new THREE.DirectionalLight(0xf5f7ff, 1.15)
@@ -865,7 +865,6 @@ export default function Scene2MappingCanvas({
       const look = materialRef.current
       if (look) {
         const lookKey = [
-          look.preset,
           look.opacity,
           look.roughness,
           look.gloss,

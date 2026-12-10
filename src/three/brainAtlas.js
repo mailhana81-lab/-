@@ -26,43 +26,21 @@ const BASE_COLOR = '#A8A8A8'
 const DIM_SURFACE_OPACITY = 0.07
 const SELECT_COLOR = '#E53935'
 
-export const MATERIAL_PRESETS = {
-  glass: {
-    id: 'glass',
-    label: 'Frosted Glass',
-    opacity: 0.62,
-    roughness: 0.42,
-    gloss: 0.22,
-    transmission: 0.78,
-    thickness: 0.42,
-    ior: 1.45,
-    clearcoatRoughness: 0.46,
-    sheen: 0.14,
-    sheenRoughness: 0.58,
-    attenuationDistance: 1.35,
-    envMapIntensity: 0.95,
-    specularIntensity: 0.55,
-    keyLight: 2.4,
-    exposure: 1.15,
-  },
-  jelly: {
-    id: 'jelly',
-    label: 'Soft Jelly',
-    opacity: 0.54,
-    roughness: 0.16,
-    gloss: 0.08,
-    transmission: 0.22,
-    thickness: 1.2,
-    ior: 1.33,
-    clearcoatRoughness: 0.14,
-    sheen: 0.86,
-    sheenRoughness: 0.2,
-    attenuationDistance: 0.42,
-    envMapIntensity: 1.2,
-    specularIntensity: 1,
-    keyLight: 2.4,
-    exposure: 0.9,
-  },
+export const SOFT_JELLY = {
+  opacity: 0.81,
+  roughness: 0.16,
+  gloss: 0.11,
+  transmission: 0.22,
+  keyLight: 1.25,
+  exposure: 0.85,
+  thickness: 1.2,
+  ior: 1.33,
+  clearcoatRoughness: 0.14,
+  sheen: 0.86,
+  sheenRoughness: 0.2,
+  attenuationDistance: 0.42,
+  envMapIntensity: 1.2,
+  specularIntensity: 1,
 }
 
 const GROUP_BY_ID = Object.fromEntries(BRAIN_GROUPS.map((group) => [group.id, group]))
@@ -108,11 +86,10 @@ export function createBrainAtlas() {
   const byGroup = new Map()
   let selected = null
   let look = {
-    preset: 'jelly',
-    opacity: MATERIAL_PRESETS.jelly.opacity,
-    roughness: MATERIAL_PRESETS.jelly.roughness,
-    gloss: MATERIAL_PRESETS.jelly.gloss,
-    transmission: MATERIAL_PRESETS.jelly.transmission,
+    opacity: SOFT_JELLY.opacity,
+    roughness: SOFT_JELLY.roughness,
+    gloss: SOFT_JELLY.gloss,
+    transmission: SOFT_JELLY.transmission,
   }
   function styleGroup(name, mode) {
     const meshes = byGroup.get(name) || []
@@ -145,13 +122,12 @@ export function createBrainAtlas() {
   function applyLook(settings) {
     if (!settings) return
     look = {
-      preset: settings.preset || 'glass',
       opacity: settings.opacity,
       roughness: settings.roughness,
       gloss: settings.gloss,
       transmission: settings.transmission,
     }
-    const preset = MATERIAL_PRESETS[look.preset] || MATERIAL_PRESETS.glass
+    const preset = SOFT_JELLY
     pickMeshes.forEach((mesh) => {
       let material = mesh.material
       if (!mesh.userData.cleanPhysical) {

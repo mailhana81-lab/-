@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Scene2MappingCanvas from '../three/Scene2MappingCanvas'
-import { BRAIN_GROUPS, MATERIAL_PRESETS, brainGroupInfo } from '../three/brainAtlas'
+import { BRAIN_GROUPS, SOFT_JELLY, brainGroupInfo } from '../three/brainAtlas'
 import { assetUrl } from '../utils/assetUrl'
 import { getNeuroRule } from '../utils/getNeuroRule'
 import {
@@ -204,18 +204,14 @@ export default function Scene2NeuralStage() {
   const [stage, setStage] = useState('A')
   const [activeItemId, setActiveItemId] = useState(null)
   const [activeGroup, setActiveGroup] = useState(null)
-  const [materialTest, setMaterialTest] = useState(() => {
-    const preset = MATERIAL_PRESETS.jelly
-    return {
-      preset: preset.id,
-      opacity: preset.opacity,
-      roughness: preset.roughness,
-      gloss: preset.gloss,
-      transmission: preset.transmission,
-      keyLight: preset.keyLight,
-      exposure: preset.exposure,
-    }
-  })
+  const [materialTest, setMaterialTest] = useState(() => ({
+    opacity: SOFT_JELLY.opacity,
+    roughness: SOFT_JELLY.roughness,
+    gloss: SOFT_JELLY.gloss,
+    transmission: SOFT_JELLY.transmission,
+    keyLight: SOFT_JELLY.keyLight,
+    exposure: SOFT_JELLY.exposure,
+  }))
   const [activeSlideId, setActiveSlideId] = useState(null)
   const [anchor, setAnchor] = useState(null)
   const [layoutSeed, setLayoutSeed] = useState(1)
@@ -466,40 +462,10 @@ export default function Scene2NeuralStage() {
             </SettingsPanel>
 
             <SettingsPanel
-              title="MATERIAL TEST"
+              title="SOFT JELLY"
               open={openPanels.material}
               onToggle={() => togglePanel('material')}
             >
-              <div className="flex gap-1 px-3 pt-3">
-                {Object.values(MATERIAL_PRESETS).map((preset) => {
-                  const active = materialTest.preset === preset.id
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() =>
-                        setMaterialTest({
-                          preset: preset.id,
-                          opacity: preset.opacity,
-                          roughness: preset.roughness,
-                          gloss: preset.gloss,
-                          transmission: preset.transmission,
-                          keyLight: preset.keyLight,
-                          exposure: preset.exposure,
-                        })
-                      }
-                      className={[
-                        'flex-1 border px-2 py-1.5 font-sans text-[11px]',
-                        active
-                          ? 'border-[#111111] bg-[#111111] text-white'
-                          : 'border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]',
-                      ].join(' ')}
-                    >
-                      {preset.label}
-                    </button>
-                  )
-                })}
-              </div>
               <div className="space-y-2 px-3 py-3">
                 {[
                   ['opacity', '투명도', 0.15, 1, 0.01],
