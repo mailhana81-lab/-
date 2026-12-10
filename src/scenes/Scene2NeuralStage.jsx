@@ -11,6 +11,39 @@ import {
   nextSpecimenCode,
 } from '../utils/specimenStore'
 
+function SettingsPanel({ title, open, onToggle, children }) {
+  return (
+    <aside className="shrink-0 border border-[#111111] bg-white/95">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left"
+      >
+        <span className="font-display text-[10px] tracking-[0.14em] text-[#111111]">
+          {title}
+        </span>
+        <svg
+          viewBox="0 0 12 12"
+          aria-hidden="true"
+          className={[
+            'h-3 w-3 shrink-0 text-[#111111] transition-transform',
+            open ? 'rotate-180' : '',
+          ].join(' ')}
+        >
+          <path
+            d="M2 4.25 L6 8.25 L10 4.25"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+        </svg>
+      </button>
+      {open && <div className="border-t border-[#E5E5E5]">{children}</div>}
+    </aside>
+  )
+}
+
 function RegionCallout({ item, anchor, onClose }) {
   const rule = getNeuroRule(item) || getNeuroRule(anchor?.keywordId)
   if (!item || !rule) return null
@@ -188,7 +221,17 @@ export default function Scene2NeuralStage() {
   const [layoutSeed, setLayoutSeed] = useState(1)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
+  const [panelsHidden, setPanelsHidden] = useState(false)
+  const [openPanels, setOpenPanels] = useState({
+    specimens: false,
+    groups: false,
+    material: false,
+  })
   const captureApiRef = useRef(null)
+
+  function togglePanel(id) {
+    setOpenPanels((current) => ({ ...current, [id]: !current[id] }))
+  }
 
   const activeItem = useMemo(
     () => selectedItems.find((s) => s.imageId === activeItemId) || null,
@@ -303,178 +346,190 @@ export default function Scene2NeuralStage() {
         captureApiRef={captureApiRef}
       />
 
-      <div className="pointer-events-none absolute top-4 left-4 z-20">
+      <div className="pointer-events-none absolute top-4 left-4 z-30">
         <p className="font-display text-[11px] tracking-[0.16em] text-[#111111]">
           SCENE 02 · {stageLabel}
         </p>
         <p className="mt-1 font-sans text-[12px] text-[#666666]">
           {selectedItems.length} specimens
         </p>
+        {stage === 'A' && (
+          <button
+            type="button"
+            onClick={() => setPanelsHidden((hidden) => !hidden)}
+            className="pointer-events-auto mt-3 border border-[#111111] bg-white px-3 py-2 font-sans text-[12px] text-[#111111] hover:bg-[#111111] hover:text-white"
+          >
+            {panelsHidden ? '패널 보이기' : '패널 숨기기'}
+          </button>
+        )}
       </div>
 
-      {stage === 'A' && (
-        <aside className="absolute bottom-24 left-4 z-20 w-[min(300px,78vw)] border border-[#111111] bg-white/95">
-          <div className="border-b border-[#E5E5E5] px-3 py-2">
-            <p className="font-display text-[10px] tracking-[0.14em] text-[#111111]">
-              SPECIMEN INDEX
-            </p>
+      {stage === 'A' && !panelsHidden && (
+        <div className="pointer-events-none absolute top-36 bottom-32 left-4 z-20 w-[min(300px,calc(50vw-1.25rem))] sm:bottom-24">
+          <div className="pointer-events-auto flex max-h-full flex-col gap-2 overflow-y-auto">
+            <SettingsPanel
+              title="SPECIMEN INDEX"
+              open={openPanels.specimens}
+              onToggle={() => togglePanel('specimens')}
+            >
+              <ul>
+                {selectedItems.map((item, index) => {
+                  const active = activeItemId === item.imageId
+                  const rule = getNeuroRule(item)
+                  return (
+                    <li key={item.imageId}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveItemId((id) =>
+                            id === item.imageId ? null : item.imageId,
+                          )
+                        }
+                        className={[
+                          'flex w-full items-center gap-3 border-b border-[#E5E5E5] px-3 py-2.5 text-left last:border-b-0',
+                          active ? 'bg-[#EDEDED]' : 'bg-white hover:bg-[#FAFAFA]',
+                        ].join(' ')}
+                      >
+                        <span className="font-display w-5 shrink-0 text-[11px] text-[#111111]">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="h-10 w-8 shrink-0 overflow-hidden border border-[#D4D4D4]">
+                          <img
+                            src={assetUrl(item.originalUrl)}
+                            alt=""
+                            className="h-full w-full object-cover grayscale"
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-sans text-[12px] text-[#111111]">
+                            {item.title}
+                          </span>
+                          <span className="mt-0.5 block font-display text-[10px] tracking-[0.08em] text-[#666666]">
+                            {rule?.brainRegionCode ?? '—'} · {rule?.label}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </SettingsPanel>
           </div>
-          <ul className="max-h-[42vh] overflow-y-auto">
-            {selectedItems.map((item, index) => {
-              const active = activeItemId === item.imageId
-              const rule = getNeuroRule(item)
-              return (
-                <li key={item.imageId}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveItemId((id) =>
-                        id === item.imageId ? null : item.imageId,
-                      )
-                    }
-                    className={[
-                      'flex w-full items-center gap-3 border-b border-[#E5E5E5] px-3 py-2.5 text-left last:border-b-0',
-                      active ? 'bg-[#EDEDED]' : 'bg-white hover:bg-[#FAFAFA]',
-                    ].join(' ')}
-                  >
-                    <span className="font-display w-5 shrink-0 text-[11px] text-[#111111]">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <span className="h-10 w-8 shrink-0 overflow-hidden border border-[#D4D4D4]">
-                      <img
-                        src={assetUrl(item.originalUrl)}
-                        alt=""
-                        className="h-full w-full object-cover grayscale"
-                      />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-sans text-[12px] text-[#111111]">
-                        {item.title}
-                      </span>
-                      <span className="mt-0.5 block font-display text-[10px] tracking-[0.08em] text-[#666666]">
-                        {rule?.brainRegionCode ?? '—'} · {rule?.label}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </aside>
+        </div>
       )}
 
-      {stage === 'A' && (
-        <aside className="absolute right-4 bottom-4 z-20 w-[min(260px,78vw)] border border-[#111111] bg-white/95">
-          <div className="border-b border-[#E5E5E5] px-3 py-2">
-            <p className="font-display text-[10px] tracking-[0.14em] text-[#111111]">
-              MATERIAL TEST
-            </p>
-          </div>
-          <div className="flex gap-1 px-3 pt-3">
-            {Object.values(MATERIAL_PRESETS).map((preset) => {
-              const active = materialTest.preset === preset.id
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() =>
-                    setMaterialTest((current) => ({
-                      ...current,
-                      preset: preset.id,
-                      opacity: preset.opacity,
-                      roughness: preset.roughness,
-                      gloss: preset.gloss,
-                      transmission: preset.transmission,
-                    }))
-                  }
-                  className={[
-                    'flex-1 border px-2 py-1.5 font-sans text-[11px]',
-                    active
-                      ? 'border-[#111111] bg-[#111111] text-white'
-                      : 'border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]',
-                  ].join(' ')}
-                >
-                  {preset.label}
-                </button>
-              )
-            })}
-          </div>
-          <div className="space-y-2 px-3 py-3">
-            {[
-              ['opacity', '투명도', 0.15, 1, 0.01],
-              ['roughness', '거칠기', 0, 1, 0.01],
-              ['gloss', '광택', 0, 1, 0.01],
-              ['transmission', '빛 투과', 0, 1, 0.01],
-              ['keyLight', '조명', 0, 4, 0.05],
-              ['exposure', '노출', 0.6, 2.2, 0.05],
-            ].map(([key, label, min, max, step]) => (
-              <label key={key} className="block font-sans text-[11px] text-[#111111]">
-                {label} {Number(materialTest[key]).toFixed(2)}
-                <input
-                  className="mt-1 block w-full"
-                  type="range"
-                  min={min}
-                  max={max}
-                  step={step}
-                  value={materialTest[key]}
-                  onChange={(event) =>
-                    setMaterialTest((current) => ({
-                      ...current,
-                      [key]: Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-            ))}
-          </div>
-        </aside>
-      )}
+      {stage === 'A' && !panelsHidden && (
+        <div className="pointer-events-none absolute top-16 right-4 bottom-32 z-20 w-[min(280px,calc(50vw-1.25rem))] sm:bottom-24">
+          <div className="pointer-events-auto flex max-h-full flex-col gap-2 overflow-y-auto">
+            <SettingsPanel
+              title="BRAIN GROUPS"
+              open={openPanels.groups}
+              onToggle={() => togglePanel('groups')}
+            >
+              <ul>
+                {BRAIN_GROUPS.map((group) => {
+                  const active = activeGroup === group.id
+                  return (
+                    <li key={group.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveGroup((current) => (current === group.id ? null : group.id))
+                        }
+                        className={[
+                          'flex w-full items-center gap-2 border-b border-[#E5E5E5] px-3 py-1.5 text-left last:border-b-0',
+                          active ? 'bg-[#111111] text-white' : 'bg-white text-[#111111] hover:bg-[#FAFAFA]',
+                        ].join(' ')}
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0"
+                          style={{ backgroundColor: group.color }}
+                        />
+                        <span className="font-sans text-[11px]">{group.id}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+              {activeGroup && brainGroupInfo(activeGroup) && (
+                <div className="border-t border-[#111111] px-3 py-2">
+                  <p className="font-display text-[11px] tracking-[0.08em] text-[#111111]">
+                    {activeGroup}
+                  </p>
+                  <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#666666]">
+                    {brainGroupInfo(activeGroup).count} meshes
+                    <br />
+                    {brainGroupInfo(activeGroup).summary}
+                  </p>
+                </div>
+              )}
+            </SettingsPanel>
 
-      {stage === 'A' && (
-        <aside className="absolute top-16 right-4 z-20 w-[min(240px,70vw)] border border-[#111111] bg-white/95">
-          <div className="border-b border-[#E5E5E5] px-3 py-2">
-            <p className="font-display text-[10px] tracking-[0.14em] text-[#111111]">
-              BRAIN GROUPS
-            </p>
-          </div>
-          <ul>
-            {BRAIN_GROUPS.map((group) => {
-              const active = activeGroup === group.id
-              return (
-                <li key={group.id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveGroup((current) => (current === group.id ? null : group.id))
-                    }
-                    className={[
-                      'flex w-full items-center gap-2 border-b border-[#E5E5E5] px-3 py-1.5 text-left last:border-b-0',
-                      active ? 'bg-[#111111] text-white' : 'bg-white text-[#111111] hover:bg-[#FAFAFA]',
-                    ].join(' ')}
-                  >
-                    <span
-                      className="h-2 w-2 shrink-0"
-                      style={{ backgroundColor: group.color }}
+            <SettingsPanel
+              title="MATERIAL TEST"
+              open={openPanels.material}
+              onToggle={() => togglePanel('material')}
+            >
+              <div className="flex gap-1 px-3 pt-3">
+                {Object.values(MATERIAL_PRESETS).map((preset) => {
+                  const active = materialTest.preset === preset.id
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        setMaterialTest((current) => ({
+                          ...current,
+                          preset: preset.id,
+                          opacity: preset.opacity,
+                          roughness: preset.roughness,
+                          gloss: preset.gloss,
+                          transmission: preset.transmission,
+                        }))
+                      }
+                      className={[
+                        'flex-1 border px-2 py-1.5 font-sans text-[11px]',
+                        active
+                          ? 'border-[#111111] bg-[#111111] text-white'
+                          : 'border-[#E5E5E5] bg-white text-[#111111] hover:border-[#111111]',
+                      ].join(' ')}
+                    >
+                      {preset.label}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="space-y-2 px-3 py-3">
+                {[
+                  ['opacity', '투명도', 0.15, 1, 0.01],
+                  ['roughness', '거칠기', 0, 1, 0.01],
+                  ['gloss', '광택', 0, 1, 0.01],
+                  ['transmission', '빛 투과', 0, 1, 0.01],
+                  ['keyLight', '조명', 0, 4, 0.05],
+                  ['exposure', '노출', 0.6, 2.2, 0.05],
+                ].map(([key, label, min, max, step]) => (
+                  <label key={key} className="block font-sans text-[11px] text-[#111111]">
+                    {label} {Number(materialTest[key]).toFixed(2)}
+                    <input
+                      className="mt-1 block w-full"
+                      type="range"
+                      min={min}
+                      max={max}
+                      step={step}
+                      value={materialTest[key]}
+                      onChange={(event) =>
+                        setMaterialTest((current) => ({
+                          ...current,
+                          [key]: Number(event.target.value),
+                        }))
+                      }
                     />
-                    <span className="font-sans text-[11px]">{group.id}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-          {activeGroup && brainGroupInfo(activeGroup) && (
-            <div className="border-t border-[#111111] px-3 py-2">
-              <p className="font-display text-[11px] tracking-[0.08em] text-[#111111]">
-                {activeGroup}
-              </p>
-              <p className="mt-1 font-sans text-[11px] leading-relaxed text-[#666666]">
-                {brainGroupInfo(activeGroup).count} meshes
-                <br />
-                {brainGroupInfo(activeGroup).summary}
-              </p>
-            </div>
-          )}
-        </aside>
+                  </label>
+                ))}
+              </div>
+            </SettingsPanel>
+          </div>
+        </div>
       )}
 
       {stage === 'A' && activeItem && (
