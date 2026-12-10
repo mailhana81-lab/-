@@ -32,10 +32,14 @@ const MUTE_LINE = 0xd4d4d4
 const CARD_H = 1.05
 const LAYER_H = 1.55
 
+const disposedMaterials = new WeakSet()
+
 function disposeMaterial(material) {
   if (!material) return
   const list = Array.isArray(material) ? material : [material]
   list.forEach((mat) => {
+    if (!mat || disposedMaterials.has(mat)) return
+    disposedMaterials.add(mat)
     if (mat.map) mat.map.dispose()
     mat.dispose()
   })
@@ -104,6 +108,7 @@ export default function Scene2MappingCanvas({
   const groupRef = useRef(activeGroup)
   const materialRef = useRef(materialTest)
   const onAnchorRef = useRef(onAnchorScreen)
+  const requestFrameRef = useRef(() => {})
 
   stageRef.current = stage
   activeRef.current = activeItemId
@@ -125,6 +130,7 @@ export default function Scene2MappingCanvas({
     let cameraLocked = false
     let userDragging = false
     let pointerDown = null
+    let hoverClient = null
     let lastStage = stage
     let lastSeed = layoutSeed
     let lastActive = null
@@ -147,8 +153,10 @@ export default function Scene2MappingCanvas({
       antialias: true,
       alpha: true,
       preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+    renderer.setPixelRatio(pixelRatio)
     renderer.setSize(mount.clientWidth, mount.clientHeight)
     renderer.setClearColor(WHITE, 1)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -232,6 +240,7 @@ export default function Scene2MappingCanvas({
     const tmpMidB = new THREE.Vector3()
     const tmpEnd = new THREE.Vector3()
     const tmpProj = new THREE.Vector3()
+    const curvePoint = new THREE.Vector3()
     const orbitSlots = placeOrbitCards(selectedItems.length)
 
     let brainFade = 1
@@ -672,15 +681,14 @@ export default function Scene2MappingCanvas({
         if (dx * dx + dy * dy > 16) userDragging = true
       }
       const st = stageRef.current
-      if (st === 'A') {
-        const hit = pickFrom(pickMeshesA, event) || pickFrom(brain.pickMeshes, event)
-        renderer.domElement.style.cursor = hit ? 'pointer' : 'grab'
-      } else if (st === 'C') {
-        const hit = pickFrom(pickMeshesC, event)
-        renderer.domElement.style.cursor = hit ? 'pointer' : 'grab'
-      } else {
-        renderer.domElement.style.cursor = 'default'
+      const dragging = userDragging || event.buttons !== 0
+      if (dragging || (st !== 'A' && st !== 'C')) {
+        hoverClient = null
+        renderer.domElement.style.cursor = st === 'B' ? 'default' : 'grab'
+        return
       }
+      hoverClient = { x: event.clientX, y: event.clientY }
+      schedule()
     }
 
     function onPointerUp(event) {
@@ -725,6 +733,7 @@ export default function Scene2MappingCanvas({
       const h = Math.max(mount.clientHeight, 1)
       camera.aspect = w / h
       camera.updateProjectionMatrix()
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
       renderer.setSize(w, h)
       if (slides.length > 0) {
         frameStageBCamera()
@@ -732,6 +741,7 @@ export default function Scene2MappingCanvas({
         const st = stageRef.current
         if (st === 'B' || st === 'C') applyStageCameras(st)
       }
+      schedule()
     }
 
     function onContextMenu(event) {
@@ -754,6 +764,7 @@ export default function Scene2MappingCanvas({
     })
     controls.addEventListener('start', onControlsStart)
     controls.addEventListener('end', onControlsEnd)
+    controls.addEventListener('change', onControlsChange)
     window.addEventListener('resize', onResize)
 
     applyStageCameras(stage)
@@ -830,10 +841,58 @@ export default function Scene2MappingCanvas({
     }
 
     const clock = new THREE.Clock()
+    let anchorKey = ''
+
+    function publishAnchor(next) {
+      const key =
+        next == null
+          ? ''
+          : [
+              next.type,
+              next.visible ? 1 : 0,
+              Math.round(next.x),
+              Math.round(next.y),
+              next.regionCode || '',
+              next.slideId || '',
+              next.keywordId || '',
+              next.item?.imageId || '',
+            ].join('|')
+      if (key === anchorKey) return
+      anchorKey = key
+      onAnchorRef.current?.(next)
+    }
+
+    function updateHoverCursor() {
+      if (!hoverClient) return
+      const point = { clientX: hoverClient.x, clientY: hoverClient.y }
+      hoverClient = null
+      const st = stageRef.current
+      if (st === 'A') {
+        const hit =
+          pickFrom(pickMeshesA, point) || pickFrom(brain.pickMeshes, point)
+        renderer.domElement.style.cursor = hit ? 'pointer' : 'grab'
+        return
+      }
+      if (st === 'C') {
+        const hit = pickFrom(pickMeshesC, point)
+        renderer.domElement.style.cursor = hit ? 'pointer' : 'grab'
+      }
+    }
+
+    function schedule() {
+      if (disposed || raf !== 0) return
+      raf = requestAnimationFrame(tick)
+    }
+
+    function onControlsChange() {
+      schedule()
+    }
+
+    requestFrameRef.current = schedule
 
     function tick() {
-      raf = requestAnimationFrame(tick)
       const t = clock.getElapsedTime()
+      updateHoverCursor()
       const st = stageRef.current
       const activeId = activeRef.current
       const slideId = slideRef.current
@@ -857,11 +916,15 @@ export default function Scene2MappingCanvas({
       const wantMontage = st === 'A' ? 0 : 1
       brainFade = THREE.MathUtils.lerp(brainFade, wantBrain, 0.06)
       montageFade = THREE.MathUtils.lerp(montageFade, wantMontage, 0.06)
+      if (Math.abs(brainFade - wantBrain) < 0.004) brainFade = wantBrain
+      if (Math.abs(montageFade - wantMontage) < 0.004) montageFade = wantMontage
       brainRoot.visible = brainFade > 0.02
       mappingRoot.visible = brainFade > 0.02
       montageRoot.visible = montageFade > 0.02
-      brainRoot.scale.setScalar(0.92 + brainFade * 0.08)
-      brainRoot.position.z = (1 - brainFade) * -2.5
+      const nextScale = 0.92 + brainFade * 0.08
+      if (brainRoot.scale.x !== nextScale) brainRoot.scale.setScalar(nextScale)
+      const nextZ = (1 - brainFade) * -2.5
+      if (brainRoot.position.z !== nextZ) brainRoot.position.z = nextZ
 
       if (st === 'A' && activeId !== lastActive) {
         applyFocusForItem(activeId)
@@ -896,7 +959,7 @@ export default function Scene2MappingCanvas({
         controls.target.lerp(desiredTarget, 0.07)
       }
       controls.enabled = st !== 'B'
-      controls.update()
+      const moved = controls.update()
 
       if (brainFade > 0.05) {
         photoCards.forEach((card, index) => {
@@ -925,11 +988,12 @@ export default function Scene2MappingCanvas({
           card.curve.v1.copy(tmpMidA)
           card.curve.v2.copy(tmpMidB)
           card.curve.v3.copy(tmpEnd)
-          const pts = card.curve.getPoints(40)
           const attr = card.curveLine.geometry.attributes.position
-          if (attr && attr.count === pts.length) {
-            for (let i = 0; i < pts.length; i += 1) {
-              attr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z)
+          if (attr) {
+            const last = Math.max(attr.count - 1, 1)
+            for (let i = 0; i < attr.count; i += 1) {
+              card.curve.getPoint(i / last, curvePoint)
+              attr.setXYZ(i, curvePoint.x, curvePoint.y, curvePoint.z)
             }
             attr.needsUpdate = true
           }
@@ -996,7 +1060,7 @@ export default function Scene2MappingCanvas({
         if (card) {
           tmpProj.copy(card.anchor).project(camera)
           const rect = renderer.domElement.getBoundingClientRect()
-          onAnchorRef.current?.({
+          publishAnchor({
             type: 'region',
             x: (tmpProj.x * 0.5 + 0.5) * rect.width,
             y: (-tmpProj.y * 0.5 + 0.5) * rect.height,
@@ -1011,7 +1075,7 @@ export default function Scene2MappingCanvas({
         if (sl) {
           tmpProj.copy(sl.group.position).project(camera)
           const rect = renderer.domElement.getBoundingClientRect()
-          onAnchorRef.current?.({
+          publishAnchor({
             type: 'slide',
             x: (tmpProj.x * 0.5 + 0.5) * rect.width,
             y: (-tmpProj.y * 0.5 + 0.5) * rect.height,
@@ -1023,13 +1087,34 @@ export default function Scene2MappingCanvas({
           })
         }
       } else {
-        onAnchorRef.current?.(null)
+        publishAnchor(null)
       }
 
       renderer.render(scene, camera)
+
+      const fading = brainFade !== wantBrain || montageFade !== wantMontage
+      const cameraSettling =
+        cameraLocked &&
+        (camera.position.distanceToSquared(desiredCamPos) > 1e-5 ||
+          controls.target.distanceToSquared(desiredTarget) > 1e-5)
+      const floating = st === 'A' && photoCards.length > 0 && brainFade > 0.05
+      const montagePlaying = st !== 'A' && slides.length > 0 && montageFade > 0.05
+      const spinning = Boolean(controls.autoRotate && controls.enabled)
+      raf = 0
+      if (
+        moved ||
+        fading ||
+        cameraSettling ||
+        floating ||
+        montagePlaying ||
+        spinning ||
+        hoverClient
+      ) {
+        schedule()
+      }
     }
 
-    tick()
+    schedule()
 
     return () => {
       disposed = true
@@ -1043,7 +1128,11 @@ export default function Scene2MappingCanvas({
       renderer.domElement.removeEventListener('gesturechange', preventBrowserGesture)
       controls.removeEventListener('start', onControlsStart)
       controls.removeEventListener('end', onControlsEnd)
+      controls.removeEventListener('change', onControlsChange)
       window.removeEventListener('resize', onResize)
+      requestFrameRef.current = () => {}
+      const shared = brain.root.userData.sharedMaterials
+      if (Array.isArray(shared)) shared.forEach((material) => disposeMaterial(material))
       controls.dispose()
       envMap.dispose()
       disposeObject3D(scene)
@@ -1053,6 +1142,10 @@ export default function Scene2MappingCanvas({
       }
     }
   }, [selectedItems])
+
+  useEffect(() => {
+    requestFrameRef.current()
+  }, [stage, layoutSeed, activeItemId, activeSlideId, activeGroup, materialTest])
 
   return (
     <div

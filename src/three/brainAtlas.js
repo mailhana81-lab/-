@@ -53,28 +53,41 @@ const CODE_TO_GROUP = {
   HIP: 'Limbic / Deep',
 }
 
-function materialsOf(mesh) {
-  return Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+function releaseSourceMaterial(material, released) {
+  const list = Array.isArray(material) ? material : [material]
+  list.forEach((item) => {
+    if (!item || released.has(item)) return
+    released.add(item)
+    item.dispose?.()
+  })
 }
 
-function paintMesh(mesh, { color, opacity, transmission, emissive, emissiveIntensity, depthWrite, colorWrite }) {
-  const transparent = opacity < 0.999 || transmission > 0.02
-  materialsOf(mesh).forEach((material) => {
-    if (material.color) material.color.set(color)
-    if (material.attenuationColor) material.attenuationColor.set(color)
-    material.opacity = opacity
-    material.transparent = transparent
-    material.depthWrite = depthWrite
-    material.colorWrite = colorWrite
-    material.polygonOffset = !depthWrite
-    material.polygonOffsetFactor = depthWrite ? 0 : 1
-    material.polygonOffsetUnits = depthWrite ? 0 : 1
-    if ('transmission' in material) material.transmission = transmission
-    if (material.emissive) material.emissive.set(emissive)
-    if ('emissiveIntensity' in material) material.emissiveIntensity = emissiveIntensity
-    material.needsUpdate = true
+function createJellyMaterial() {
+  return new THREE.MeshPhysicalMaterial({
+    color: BASE_COLOR,
+    metalness: 0,
+    roughness: SOFT_JELLY.roughness,
+    clearcoat: SOFT_JELLY.gloss,
+    clearcoatRoughness: SOFT_JELLY.clearcoatRoughness,
+    transmission: SOFT_JELLY.transmission,
+    thickness: SOFT_JELLY.thickness,
+    ior: SOFT_JELLY.ior,
+    sheen: SOFT_JELLY.sheen,
+    sheenRoughness: SOFT_JELLY.sheenRoughness,
+    sheenColor: new THREE.Color('#ffffff'),
+    attenuationDistance: SOFT_JELLY.attenuationDistance,
+    attenuationColor: new THREE.Color(BASE_COLOR),
+    envMapIntensity: SOFT_JELLY.envMapIntensity,
+    specularIntensity: SOFT_JELLY.specularIntensity,
+    opacity: SOFT_JELLY.opacity,
+    transparent: true,
+    depthWrite: false,
+    colorWrite: true,
+    side: THREE.FrontSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   })
-  mesh.renderOrder = depthWrite ? 2 : 1
 }
 
 export function createBrainAtlas() {
@@ -91,31 +104,46 @@ export function createBrainAtlas() {
     gloss: SOFT_JELLY.gloss,
     transmission: SOFT_JELLY.transmission,
   }
-  function styleGroup(name, mode) {
+  const idleMaterial = createJellyMaterial()
+  const dimMaterial = createJellyMaterial()
+  const selectedMaterial = createJellyMaterial()
+
+  function applyPhysical(material) {
+    material.metalness = 0
+    material.roughness = look.roughness
+    material.clearcoat = look.gloss
+    material.clearcoatRoughness = SOFT_JELLY.clearcoatRoughness
+    material.thickness = SOFT_JELLY.thickness
+    material.ior = SOFT_JELLY.ior
+    material.sheen = SOFT_JELLY.sheen
+    material.sheenRoughness = SOFT_JELLY.sheenRoughness
+    material.attenuationDistance = SOFT_JELLY.attenuationDistance
+    material.envMapIntensity = SOFT_JELLY.envMapIntensity
+    material.specularIntensity = SOFT_JELLY.specularIntensity
+  }
+
+  function configureMaterial(material, mode) {
+    applyPhysical(material)
+    const active = mode === 'selected'
+    material.color.set(active ? SELECT_COLOR : BASE_COLOR)
+    material.attenuationColor.set(active ? SELECT_COLOR : BASE_COLOR)
+    material.opacity = mode === 'dim' ? DIM_SURFACE_OPACITY : look.opacity
+    material.transmission = look.transmission
+    material.transparent = material.opacity < 0.999 || material.transmission > 0.02
+    material.emissive.set(active ? SELECT_COLOR : '#000000')
+    material.emissiveIntensity = active ? 0.28 : 0
+    material.depthWrite = active
+    material.colorWrite = true
+    material.polygonOffset = !active
+    material.polygonOffsetFactor = active ? 0 : 1
+    material.polygonOffsetUnits = active ? 0 : 1
+  }
+
+  function assignGroup(name, material, renderOrder) {
     const meshes = byGroup.get(name) || []
     meshes.forEach((mesh) => {
-      if (mode === 'selected') {
-        paintMesh(mesh, {
-          color: SELECT_COLOR,
-          opacity: look.opacity,
-          transmission: look.transmission,
-          emissive: SELECT_COLOR,
-          emissiveIntensity: 0.28,
-          depthWrite: true,
-          colorWrite: true,
-        })
-        mesh.renderOrder = 3
-        return
-      }
-      paintMesh(mesh, {
-        color: BASE_COLOR,
-        opacity: mode === 'dim' ? DIM_SURFACE_OPACITY : look.opacity,
-        transmission: look.transmission,
-        emissive: '#000000',
-        emissiveIntensity: 0,
-        depthWrite: false,
-        colorWrite: true,
-      })
+      mesh.material = material
+      mesh.renderOrder = renderOrder
     })
   }
 
@@ -127,35 +155,6 @@ export function createBrainAtlas() {
       gloss: settings.gloss,
       transmission: settings.transmission,
     }
-    const preset = SOFT_JELLY
-    pickMeshes.forEach((mesh) => {
-      let material = mesh.material
-      if (!mesh.userData.cleanPhysical) {
-        const created = new THREE.MeshPhysicalMaterial({
-          color: BASE_COLOR,
-          metalness: 0,
-          side: THREE.FrontSide,
-          sheenColor: new THREE.Color('#ffffff'),
-        })
-        const previous = Array.isArray(material) ? material : [material]
-        previous.forEach((item) => item?.dispose?.())
-        mesh.material = created
-        mesh.userData.cleanPhysical = true
-        material = created
-      }
-      material.metalness = 0
-      material.roughness = look.roughness
-      material.clearcoat = look.gloss
-      material.clearcoatRoughness = preset.clearcoatRoughness
-      material.thickness = preset.thickness
-      material.ior = preset.ior
-      material.sheen = preset.sheen
-      material.sheenRoughness = preset.sheenRoughness
-      material.attenuationDistance = preset.attenuationDistance
-      material.envMapIntensity = preset.envMapIntensity
-      material.specularIntensity = preset.specularIntensity
-      material.needsUpdate = true
-    })
     selectGroup(selected)
     return pickMeshes.length
   }
@@ -163,11 +162,18 @@ export function createBrainAtlas() {
   function selectGroup(name) {
     selected = name && byGroup.has(name) ? name : null
     if (!selected) {
-      for (const groupName of byGroup.keys()) styleGroup(groupName, 'idle')
+      configureMaterial(idleMaterial, 'idle')
+      for (const groupName of byGroup.keys()) assignGroup(groupName, idleMaterial, 1)
       return null
     }
+    configureMaterial(selectedMaterial, 'selected')
+    configureMaterial(dimMaterial, 'dim')
     for (const groupName of byGroup.keys()) {
-      styleGroup(groupName, groupName === selected ? 'selected' : 'dim')
+      assignGroup(
+        groupName,
+        groupName === selected ? selectedMaterial : dimMaterial,
+        groupName === selected ? 3 : 1,
+      )
     }
     return selected
   }
@@ -201,13 +207,15 @@ export function createBrainAtlas() {
         atlas.position.copy(center).multiplyScalar(-scale)
         atlas.updateMatrixWorld(true)
 
+        const releasedSources = new Set()
         atlas.traverse((object) => {
           if (!object.isMesh) return
           const regionId = object.userData.regionId
           if (!regionId) return
-          object.material = Array.isArray(object.material)
-            ? object.material.map((material) => material.clone())
-            : object.material.clone()
+          releaseSourceMaterial(object.material, releasedSources)
+          object.material = idleMaterial
+          object.matrixAutoUpdate = false
+          object.updateMatrix()
           object.userData.regionId = regionId
           byId.set(regionId, object)
           pickMeshes.push(object)
@@ -220,8 +228,8 @@ export function createBrainAtlas() {
           meshes.forEach((mesh) => {
             mesh.userData.anatomicalGroup = group.id
           })
-          styleGroup(group.id, 'idle')
         }
+        selectGroup(selected)
 
         root.updateMatrixWorld(true)
         const local = new THREE.Vector3()
@@ -240,6 +248,8 @@ export function createBrainAtlas() {
       reject,
     )
   })
+
+  root.userData.sharedMaterials = [idleMaterial, dimMaterial, selectedMaterial]
 
   return {
     root,
