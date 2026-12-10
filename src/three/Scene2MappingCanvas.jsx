@@ -738,54 +738,6 @@ export default function Scene2MappingCanvas({
       event.preventDefault()
     }
 
-    // Pinch is the only wheel event browsers mark reliably (ctrlKey on macOS).
-    // Notched mice use line/page deltas. Pixel events with a fraction or any
-    // horizontal delta are trackpad scrolls. Integer vertical pixel steps stay
-    // on the mouse zoom path so a normal wheel is not reclassified.
-    function wheelKind(event) {
-      if (event.ctrlKey) return 'pinch'
-      if (event.deltaMode !== 0) return 'mouse'
-      const fractional =
-        Math.abs(event.deltaX % 1) > 0.001 || Math.abs(event.deltaY % 1) > 0.001
-      if (fractional || Math.abs(event.deltaX) > 0) return 'trackpad'
-      return 'mouse'
-    }
-
-    let wheelIdleTimer = 0
-    function onViewerWheel(event) {
-      if (!controls.enabled) return
-      const kind = wheelKind(event)
-      if (kind === 'mouse') return
-
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      cameraLocked = false
-      controls.autoRotate = false
-      window.clearTimeout(wheelIdleTimer)
-      wheelIdleTimer = window.setTimeout(() => {
-        if (stageRef.current === 'A' && !activeRef.current) controls.autoRotate = true
-      }, 220)
-
-      if (kind === 'pinch') {
-        const scale = Math.pow(
-          0.95,
-          controls.zoomSpeed * Math.abs(event.deltaY * 0.01) * 6,
-        )
-        if (event.deltaY < 0) controls.dollyIn(scale)
-        else if (event.deltaY > 0) controls.dollyOut(scale)
-        return
-      }
-
-      const height = renderer.domElement.clientHeight || 1
-      const speed = controls.rotateSpeed
-      if (event.deltaX) {
-        controls.rotateLeft((Math.PI * 2 * -event.deltaX * speed) / height)
-      }
-      if (event.deltaY) {
-        controls.rotateUp((Math.PI * 2 * -event.deltaY * speed) / height)
-      }
-    }
-
     function preventBrowserGesture(event) {
       event.preventDefault()
     }
@@ -794,10 +746,6 @@ export default function Scene2MappingCanvas({
     renderer.domElement.addEventListener('pointermove', onPointerMove)
     renderer.domElement.addEventListener('pointerup', onPointerUp)
     renderer.domElement.addEventListener('contextmenu', onContextMenu)
-    renderer.domElement.addEventListener('wheel', onViewerWheel, {
-      passive: false,
-      capture: true,
-    })
     renderer.domElement.addEventListener('gesturestart', preventBrowserGesture, {
       passive: false,
     })
@@ -1091,10 +1039,8 @@ export default function Scene2MappingCanvas({
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
       renderer.domElement.removeEventListener('contextmenu', onContextMenu)
-      renderer.domElement.removeEventListener('wheel', onViewerWheel, true)
       renderer.domElement.removeEventListener('gesturestart', preventBrowserGesture)
       renderer.domElement.removeEventListener('gesturechange', preventBrowserGesture)
-      window.clearTimeout(wheelIdleTimer)
       controls.removeEventListener('start', onControlsStart)
       controls.removeEventListener('end', onControlsEnd)
       window.removeEventListener('resize', onResize)
